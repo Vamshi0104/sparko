@@ -34,7 +34,7 @@ for path in out.iterdir():
     ):
         raise ValueError("Use a clean preview directory")
 version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-assert version == "0.1.0rc4", "Review API, example and platform coverage"
+assert version == "0.1.0b1", "Review API, example and platform coverage"
 for asset in ("style.css", "advisor.js", "etl.csv", "icon.svg"):
     shutil.copyfile(source / asset, out / asset)
 icon = (source / "icon.svg").read_text()
