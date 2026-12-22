@@ -171,8 +171,9 @@ for name, cls in symbols:
             reference.append(entry(f"{name}.{member}", "Read-only property"))
 page = page.replace("@reference@", "".join(reference))
 for lang, token in [("sh", "@quick@"), ("python", "@example@")]:
-    (snippet,) = re.findall(rf"^```{lang}\n(.*?)^```", readme, re.M | re.S)
-    page = page.replace(token, escape(snippet.strip()))
+    snippets = re.findall(rf"^```{lang}\n(.*?)^```", readme, re.M | re.S)
+    if snippets:
+        page = page.replace(token, escape(snippets[0].strip()))
 (out / "index.html").write_text(page)
 
 cases = []
