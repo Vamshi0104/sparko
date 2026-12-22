@@ -65,7 +65,14 @@ def verify(data: dict[str, bytes], name: str, version: str, wheel: bool) -> None
     normalized = name.replace("-", "_")
     if wheel:
         prefix = f"{normalized}-{version}.dist-info/"
-        extras = {"WHEEL", "METADATA", "entry_points.txt", "top_level.txt", "RECORD"}
+        extras = {
+            "WHEEL",
+            "METADATA",
+            "entry_points.txt",
+            "top_level.txt",
+            "RECORD",
+            "licenses/LICENSE",
+        }
         allowed = FILES | {prefix + x for x in extras}
         metadata = prefix + "METADATA"
     else:
@@ -81,7 +88,7 @@ def verify(data: dict[str, bytes], name: str, version: str, wheel: bool) -> None
         allowed = (
             {"src/" + f for f in FILES}
             | {prefix + x for x in extras}
-            | {"README.md", "PKG-INFO", "setup.cfg", "pyproject.toml"}
+            | {"README.md", "LICENSE", "PKG-INFO", "setup.cfg", "pyproject.toml"}
         )
         metadata = "PKG-INFO"
     assert data.keys() == allowed, allowed ^ data.keys()
@@ -101,17 +108,10 @@ def verify(data: dict[str, bytes], name: str, version: str, wheel: bool) -> None
         and info["Requires-Python"] == ">=3.11"
     )
     assert info["Description-Content-Type"] == "text/markdown"
-    assert not any(
-        info.get(k)
-        for k in (
-            "Author",
-            "Author-email",
-            "Maintainer",
-            "Maintainer-email",
-            "License",
-            "License-Expression",
-        )
-    )
+    assert info["Author"] == "Vamshi Krishna Madhavan"
+    assert info["Maintainer"] == "Vamshi Krishna Madhavan"
+    assert info["Maintainer-email"] == "vamshi-madhavan@outlook.com"
+    assert info["License-Expression"] == "Apache-2.0"
     assert (
         data[metadata].split(b"\n\n", 1)[1].strip()
         == (ROOT / "README.md").read_bytes().strip()
