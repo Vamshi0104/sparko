@@ -1,9 +1,46 @@
 # Sparko
 
-Python 3.11+ scoped diagnostics. The core has no third-party runtime dependencies.
-The default handle counts scopes and failures. A separate [Classic listener](docs/listener.md) provides opt-in local telemetry with an optional driver JAR. Local history requires explicit opt-in. [Historical prediction](docs/prediction.md) is an offline shadow experiment. Automatic learned decisions and cache changes remain disabled.
+Read-only performance diagnostics for PySpark applications.
 
-This is a public-beta candidate for offline diagnosis and read-only guidance. Runtime evidence, compatibility and automatic optimization remain explicitly scoped in the documentation. Relative links refer to the matching source checkout. See [installation, cluster checks, privacy and rollback](docs/installation.md) and the [changelog](CHANGELOG.md).
+Sparko helps data engineers understand Spark event logs, inspect application
+code, compare matched runs and identify evidence-backed opportunities before
+changing a workload. It is designed for safe investigation first. Automatic
+cache writes, unpersist operations, configuration mutation and learned runtime
+decisions remain disabled.
+
+## Why Sparko
+
+- Diagnose common Spark performance signals from local event logs.
+- Analyze PySpark code without importing or executing the target program.
+- Compare matched runs with structured JSON or human-readable reports.
+- Inspect optional Classic listener telemetry with bounded local retention.
+- Keep analysis local with no required runtime dependencies or network service.
+- Make recommendations traceable to observed evidence and explicit limits.
+
+Sparko is currently a public-beta candidate. Compatibility, runtime evidence
+and performance results are documented with their tested scope. See the
+[installation, privacy and rollback guide](docs/installation.md),
+[compatibility matrix](docs/platforms.md) and [changelog](CHANGELOG.md).
+
+## Quick start
+
+```sh
+python -m pip install sparko
+sparko demo
+sparko diagnose EVENT_LOG --format text
+```
+
+No Spark cluster, Java installation or account is required for offline event
+log diagnosis. Use `sparko --help` and `sparko diagnose --help` for command
+details. The [CLI guide](docs/cli.md) documents exit codes, input limits,
+reports and trusted execution boundaries.
+
+## First report
+
+The bundled sanitized example demonstrates a spill diagnosis. Compare task
+partition sizes and skew before changing partition counts. A log cannot by
+itself identify a responsible DataFrame. Use the [diagnosis guide](docs/diagnose.md)
+and [expected result](examples/expected.json) to interpret the output.
 
 ## First report
 
