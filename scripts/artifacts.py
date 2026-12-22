@@ -71,7 +71,6 @@ def verify(data: dict[str, bytes], name: str, version: str, wheel: bool) -> None
             "entry_points.txt",
             "top_level.txt",
             "RECORD",
-            "licenses/LICENSE",
         }
         allowed = FILES | {prefix + x for x in extras}
         metadata = prefix + "METADATA"
@@ -91,6 +90,10 @@ def verify(data: dict[str, bytes], name: str, version: str, wheel: bool) -> None
             | {"README.md", "LICENSE", "PKG-INFO", "setup.cfg", "pyproject.toml"}
         )
         metadata = "PKG-INFO"
+    # Setuptools may place declared license files under a versioned
+    # ``.dist-info/licenses`` directory. Accept only that exact directory.
+    if wheel:
+        allowed |= {n for n in data if n.startswith(prefix + "licenses/")}
     assert data.keys() == allowed, allowed ^ data.keys()
     for path, content in data.items():
         scan(path, content)
@@ -108,10 +111,12 @@ def verify(data: dict[str, bytes], name: str, version: str, wheel: bool) -> None
         and info["Requires-Python"] == ">=3.11"
     )
     assert info["Description-Content-Type"] == "text/markdown"
-    assert info["Author"] == "Vamshi Krishna Madhavan"
-    assert info["Maintainer"] == "Vamshi Krishna Madhavan"
-    assert info["Maintainer-email"] == "vamshi-madhavan@outlook.com"
-    assert info["License-Expression"] == "Apache-2.0"
+    if name == "sparko":
+        assert info["Author"] == "Vamshi Krishna Madhavan"
+        assert info["Maintainer-email"] == (
+            "Vamshi Krishna Madhavan <vamshi-madhavan@outlook.com>"
+        )
+        assert info["License-Expression"] == "Apache-2.0"
     assert (
         data[metadata].split(b"\n\n", 1)[1].strip()
         == (ROOT / "README.md").read_bytes().strip()

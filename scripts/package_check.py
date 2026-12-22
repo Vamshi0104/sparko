@@ -52,6 +52,7 @@ def check(work: Path, name: str) -> None:
         project.replace('name = "sparko"', f'name = "{name}"', 1)
     )
     shutil.copy(ROOT / "README.md", tree)
+    shutil.copy(ROOT / "LICENSE", tree)
     subprocess.run(
         [sys.executable, "-m", "build", "--no-isolation", "--sdist"],
         cwd=tree,
@@ -90,6 +91,7 @@ def check(work: Path, name: str) -> None:
         assert {"src/" + f for f in files} <= entries
         for entry in entries:
             assert entry in {
+                "LICENSE",
                 "PKG-INFO",
                 "README.md",
                 "pyproject.toml",
