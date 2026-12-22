@@ -1,4 +1,5 @@
 /.private/
+.codex/
 .venv*/
 .env
 .env.*
@@ -24,3 +25,7 @@ metastore_db/
 derby.log
 artifacts/
 *.log
+*.p12
+*.jks
+coverage.xml
+site/_build/

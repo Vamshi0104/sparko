@@ -1,0 +1,21 @@
+{
+  "Config": "(*, mode: str = 'observe', policy: str = 'balanced', advanced_policy: str = 'phase1', allow_mutation: bool = False) -> None",
+  "Config.mutation_requested": "property (self) -> bool",
+  "Snapshot": "(config: sparko.api.Config, scopes: int, active: int, failures: int, closed: bool) -> None",
+  "Snapshot.decision": "property (self) -> sparko.domain.Decision | None",
+  "Snapshot.degraded": "property (self) -> tuple[str, ...]",
+  "Snapshot.diagnostic": "function (self) -> sparko.diagnostic.Diagnostic",
+  "Snapshot.mutation_enabled": "property (self) -> bool",
+  "Snapshot.to_json": "function (self) -> str",
+  "Snapshot.to_text": "function (self) -> str",
+  "Sparko": "(config: sparko.api.Config) -> None",
+  "Sparko.__enter__": "function (self) -> Self",
+  "Sparko.__exit__": "function (self, *exc: object) -> None",
+  "Sparko.close": "function (self) -> None",
+  "Sparko.config": "property (self) -> sparko.api.Config",
+  "Sparko.disable": "function (self) -> None",
+  "Sparko.enable": "classmethod (spark: object, *, mode: str = 'observe', policy: str = 'balanced', advanced_policy: str = 'phase1', allow_mutation: bool = False) -> Self",
+  "Sparko.manage": "function (self, df: ~T, *, evidence: sparko.managed.Evidence | None = None, budget: sparko.budget.Ledger | None = None, dry_run: bool = True) -> sparko.managed.Managed[~T]",
+  "Sparko.report": "function (self) -> sparko.api.Snapshot",
+  "Sparko.track": "function (self, df: ~T, *, name: str | None = None, expected_uses: int | None = None) -> '_Scope[T]'"
+}

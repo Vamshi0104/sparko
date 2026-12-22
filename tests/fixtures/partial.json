@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "source": "listener",
+  "start_epoch_ms": 1735689600000,
+  "end_epoch_ms": null,
+  "gc_ms": 0
+}

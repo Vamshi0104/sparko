@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "seed": 14017,
+  "master": "local[2,2]",
+  "spark": "3.5.10",
+  "partitions": 4,
+  "configuration": {
+    "spark.sql.adaptive.enabled": "false",
+    "spark.sql.autoBroadcastJoinThreshold": "-1",
+    "spark.sql.shuffle.partitions": "4",
+    "spark.sql.inMemoryColumnarStorage.compressed": "false",
+    "spark.memory.fraction": "0.05",
+    "spark.ui.enabled": "false",
+    "spark.eventLog.enabled": "true",
+    "spark.eventLog.compress": "false"
+  },
+  "arms": ["stock","expert","observe","recommend"],
+  "apply": "untested. Exclusive ownership unavailable",
+  "friendly": ["etl","features","aggregate"],
+  "expert_persist": ["etl","features","aggregate","shuffle","skew","gc","disk","udf","holdout"],
+  "stress_persist": ["filter","oversized"],
+  "caller_persist": ["owned"],
+  "rows": {
+     "etl": 60000, "features": 40000, "aggregate": 60000,
+     "single": 60000, "cheap": 2000, "filter": 120000,
+     "shuffle": 180000, "skew": 60000, "oversized": 65536,
+     "gc": 50000, "disk": 4000, "updates": 4000,
+     "udf": 6000, "retry": 512, "owned": 8000, "holdout": 60000
+  },
+  "actions": {"default": 2, "single": 1, "features": 3, "aggregate": 3, "retry": 1},
+  "cold_etl_blocks": 2,
+  "training_blocks": 1,
+  "evaluation_blocks": 6,
+  "warmup": ["stock","expert"],
+  "timeout_seconds_per_process": 300,
+  "targets_pct": {"observe_strict": 2, "single_max": 3, "friendly_min": 15, "friendly_reference_high": 30}
+}

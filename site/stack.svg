@@ -1,0 +1,81 @@
+<svg class="stack" viewBox="0 0 650 480" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="face" x2=".9" y2="1">
+<stop stop-color="#fff"/><stop offset=".52" stop-color="#eeeaff"/><stop offset="1" stop-color="#bba5ff"/>
+</linearGradient>
+<linearGradient id="side">
+<stop stop-color="#b298fd"/><stop offset=".05" stop-color="#dfd7ff"/><stop offset=".45" stop-color="#b49afe"/><stop offset=".5" stop-color="#a584ff"/><stop offset=".56" stop-color="#7d55de"/><stop offset=".97" stop-color="#9775ee"/><stop offset="1" stop-color="#c9b4ff"/>
+</linearGradient>
+<linearGradient id="purple" x2=".55" y2="1">
+<stop stop-color="#d0bcff"/><stop offset=".45" stop-color="#9466ff"/><stop offset="1" stop-color="#5b21e0"/>
+</linearGradient>
+<linearGradient id="rim">
+<stop stop-color="#7c46ff"/><stop offset=".06" stop-color="#a380ff"/><stop offset=".48" stop-color="#6230ec"/><stop offset=".53" stop-color="#420dc2"/><stop offset=".94" stop-color="#5724db"/><stop offset="1" stop-color="#845aff"/>
+</linearGradient>
+<linearGradient id="cylinder">
+<stop stop-color="#b49afb"/><stop offset=".26" stop-color="#f3f0ff"/><stop offset=".6" stop-color="#d3c5ff"/><stop offset="1" stop-color="#8659ea"/>
+</linearGradient>
+<filter id="blur" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="13"/></filter>
+<pattern id="dots" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="currentColor"/></pattern>
+<radialGradient id="fade"><stop offset=".45" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+<mask id="screen"><ellipse cx="325" cy="240" rx="325" ry="240" fill="url(#fade)"/></mask>
+<path id="top" d="M-134 -10 -19 -74 Q0 -84 19 -74 L134 -10Q153 0 134 10L19 74Q0 84 -19 74L-134 10Q-153 0 -134 -10Z"/>
+<path id="wall" d="M-143.5 0V28Q-143.5 34 -134 39L-19 103Q0 113 19 103L134 39Q143.5 34 143.5 28V0Z"/>
+<g id="plate">
+<use href="#wall" fill="url(#side)" stroke="#9372ec"/>
+<use href="#top" fill="url(#face)" stroke="white" stroke-width="2"/>
+<path d="M-117 37l23 13m7 4 8 4" stroke="#8156e7" stroke-width="5" stroke-linecap="round"/>
+<g fill="#f7f4ff"><circle cx="109" cy="34" r="3.6"/><circle cx="97" cy="41" r="3.6"/></g>
+</g>
+<g id="disc"><path d="M-39 0v17a39 17 0 0 0 78 0V0" fill="url(#cylinder)" stroke="#9573f3"/><ellipse rx="39" ry="17" fill="url(#face)" stroke="#fff" stroke-width="1.5"/><circle cx="23" cy="21" r="2.5" fill="#fff"/></g>
+<path id="glint" d="M0 -15Q2 -2 13 0Q2 2 0 15Q-2 2 -13 0Q-2 -2 0 -15"/>
+<g id="cube">
+<path fill="#ad91ff" d="M-14 -8 0 -16 14 -8 0 0Z"/><path fill="#8754ff" d="M-14 -8 0 0V16L-14 8Z"/><path fill="#5721da" d="M14 -8 0 0V16L14 8Z"/>
+</g>
+<path id="paths" d="M314 233 114 123H38 M328 218 450 150V104L534 56 M352 240 527 338H624 M320 251 164 338H105L42 374 M342 280V377L439 432H498 M146 218H76 M479 210 547 172H607"/>
+</defs>
+<rect width="650" height="480" fill="url(#dots)" opacity=".36" mask="url(#screen)"/>
+<g fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55">
+<use href="#paths"/>
+<path stroke-dasharray="4 6" d="M280 276 115 370H74 M400 272 555 358H601 M144 109 310 200 M267 323V378L187 424 M481 260 596 197 M409 147 539 74"/>
+</g>
+<use class="flow" href="#paths" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" fill="none" stroke-dasharray="8 95"/>
+<g fill="var(--surface)" stroke="currentColor" stroke-width="2">
+<circle cx="38" cy="123" r="4"/><circle cx="534" cy="56" r="4"/><circle cx="624" cy="338" r="4"/><circle cx="42" cy="374" r="4"/><circle cx="498" cy="432" r="4"/><circle cx="76" cy="218" r="4"/><circle cx="607" cy="172" r="4"/>
+</g>
+<g transform="translate(327 274)">
+<use href="#top" transform="translate(0 62)" fill="#6533de" filter="url(#blur)" opacity=".36"/>
+<use href="#plate"/>
+<use href="#top" transform="translate(0 -10) scale(.92)" fill="#733fff" opacity=".7" filter="url(#blur)"/>
+<use href="#plate" y="-57"/>
+<use href="#top" transform="translate(0 -69) scale(.92)" fill="#6427fc" opacity=".8" filter="url(#blur)"/>
+<g class="hovering">
+<g transform="translate(0 -131)">
+<use href="#wall" fill="url(#rim)" stroke="#5e25d9"/>
+<use href="#top" fill="url(#purple)" stroke="#c9acff" stroke-width="2"/>
+<use href="#top" transform="scale(.93)" fill="none" stroke="white" stroke-opacity=".4"/>
+<g transform="matrix(1.95 .42 -.72 1.25 -39 -53)" fill="white">@mark@</g>
+<path d="M-115 38l21 12m7 4 8 4" stroke="#cdbaff" stroke-width="5" stroke-linecap="round"/>
+<g fill="#6effd0"><circle cx="108" cy="34" r="4"/><circle cx="96" cy="41" r="4"/><circle cx="84" cy="48" r="4"/></g>
+</g></g></g>
+<g transform="translate(109 87)">
+<ellipse cy="72" rx="40" ry="15" fill="#8d61ee" opacity=".4" filter="url(#blur)"/>
+<use href="#disc" y="40"/><use href="#disc" y="20"/><use href="#disc"/><ellipse rx="30" ry="12" fill="none" stroke="#b9a1fc"/>
+</g>
+<g transform="translate(538 318) scale(.48)">
+<use href="#top" y="48" fill="#7741ed" filter="url(#blur)" opacity=".33"/>
+<use href="#plate"/>
+<g transform="translate(-56 -3) scale(1.45)">
+<path fill="#8052ec" d="M-14 -36 0 -28V16L-14 8Z"/><path fill="#5621c8" d="M14 -36 0 -28V16L14 8Z"/><use href="#cube" y="-28"/>
+</g>
+<g transform="translate(-9 23) scale(1.45)">
+<path fill="#8052ec" d="M-14 -65 0 -57V16L-14 8Z"/><path fill="#5621c8" d="M14 -65 0 -57V16L14 8Z"/><use href="#cube" y="-57"/>
+</g>
+<g transform="translate(38 2) scale(1.45)">
+<path fill="#8052ec" d="M-14 -88 0 -80V16L-14 8Z"/><path fill="#5621c8" d="M14 -88 0 -80V16L14 8Z"/><use href="#cube" y="-80"/>
+</g></g>
+<g transform="translate(142 325) scale(.39)"><use href="#plate"/><path d="M-25 -18 -46 0 -25 18M25 18 46 0 25 -18M-9 24 9 -24" stroke="#6b39e8" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1.24 .69 -1.24 .69 0 0)"/></g>
+<use href="#cube" x="497" y="76"/><use href="#cube" x="213" y="403" transform="translate(53 101) scale(.75)"/>
+<g fill="var(--accent)"><use href="#glint" x="209" y="72"/><use href="#glint" x="487" y="246"/><use href="#glint" transform="translate(302 415) scale(.66)"/></g>
+<g fill="#38cfa9"><use href="#glint" x="112" y="252"/><use href="#glint" x="421" y="63"/><use href="#glint" transform="translate(564 213) scale(.7)"/></g>
+</svg>

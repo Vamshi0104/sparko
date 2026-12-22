@@ -1,0 +1,17 @@
+<idea-plugin>
+  <id>local.sparko</id>
+  <name>Sparko Local</name>
+  <vendor>Sparko Local</vendor>
+  <version>0.1.1</version>
+  <idea-version since-build="252.28539.168" until-build="252.28539.168"/>
+  <description>Inspect static PySpark reuse paths in local Python files and review sanitized Sparko run reports. Requires explicit local interpreter selection.</description>
+  <change-notes>Refresh the bundled offline analyzer, add plugin artwork and preserve explicit interpreter selection. No project migration required.</change-notes>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>PythonCore</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <projectService serviceImplementation="local.sparko.Session"/>
+    <toolWindow id="Sparko" anchor="bottom" factoryClass="local.sparko.Panel"/>
+    <localInspection language="Python" shortName="SparkoReuse" displayName="Sparko reuse and operation costs"
+      groupName="Sparko" enabledByDefault="true" level="WEAK WARNING" implementationClass="local.sparko.Inspection"/>
+  </extensions>
+</idea-plugin>

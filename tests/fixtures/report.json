@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "capabilities": {
+    "schema_version": 1, "runtime": "offline",
+    "plan_access": false, "event_access": true, "cache_isolation": null
+  },
+  "decision": {
+    "schema_version": 1,
+    "candidate": {
+      "schema_version": 1,
+      "evidence": {
+        "schema_version": 1, "source": "event_log",
+        "start_epoch_ms": 1735689600000, "end_epoch_ms": 1735689600500,
+        "observed_uses": 2, "observed_size_bytes": 4096,
+        "task_time_ms": 850, "gc_ms": 12,
+        "memory_spill_bytes": 0, "disk_spill_bytes": 0,
+        "shuffle_read_bytes": 512, "shuffle_write_bytes": 1024, "stage_retries": 0
+      },
+      "fingerprint": {
+        "schema_version": 1,
+        "logical_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "physical_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "physical_stage": "final", "lineage_depth": 3
+      },
+      "expected_uses": 4, "estimated_size_bytes": 8192
+    },
+    "action": "cache", "reason": "benefit.positive", "confidence": "medium",
+    "limitations": ["window_only", "forecast"], "estimated_net_ms": 35
+  },
+  "outcome": {
+    "schema_version": 1, "effect": "refused", "reason": "safety.read_only",
+    "reservation": null
+  }
+}

@@ -1,0 +1,37 @@
+{
+    "finding": {
+        "action": "Compare task partition sizes and skew before changing partition counts.",
+        "limitation": "Observed successful tasks only. Stage evidence cannot identify a DataFrame or establish cause.",
+        "metric": "disk_spill_bytes",
+        "stage_attempt": 0,
+        "stage_id": 1,
+        "unit": "bytes",
+        "value": 22580
+    },
+    "metrics": {
+        "application_ms": 2924,
+        "completed_stages": 2,
+        "disk_spill_bytes": 22580,
+        "failed_stages": 0,
+        "failed_tasks": 0,
+        "jvm_gc_ms": 14,
+        "memory_spill_bytes": 75497328,
+        "shuffle_read_bytes": 25959,
+        "shuffle_write_bytes": 25959,
+        "stage_retries": 0,
+        "successful_tasks": 4,
+        "task_attempts": 4,
+        "task_retries": 0
+    },
+    "provenance": {
+        "application_ms": "ApplicationEnd minus ApplicationStart timestamps",
+        "attempts": "TaskEnd by stage attempt, index and attempt. Retries exclude speculative tasks",
+        "stages": "StageCompleted by stage and attempt, Failure Reason distinguishes failures",
+        "work": "Task Metrics from first successful index in a completed successful stage attempt. Read combines local and remote bytes. GC sums task samples and may overlap."
+    },
+    "schema_version": 1,
+    "scope": null,
+    "source": "event_log",
+    "status": "complete",
+    "warnings": {}
+}

@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="sparko-version" content="@version@" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Sparko · PySpark cache advisor</title>
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="advisor.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header>
+      <div class="wrap mast">
+        <a class="brand" href="#main"
+          ><img
+            src="wordmark.svg"
+            width="143"
+            height="42"
+            alt="Sparko home" /><img
+            src="wordmark-dark.svg"
+            width="143"
+            height="42"
+            alt="Sparko home"
+        /></a>
+        <div class="tools">
+          <button
+            id="theme"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            title="Toggle theme"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+              />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 14a9 9 0 0 1-11-11 9.2 9.2 0 1 0 11 11Z" />
+            </svg>
+          </button>
+          <a class="small" href="#calculator"
+            >Try calculator <span aria-hidden="true">↗</span></a
+          >
+        </div>
+        <button
+          id="menu"
+          aria-label="Menu"
+          aria-controls="navigation"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+        <nav id="navigation" aria-label="Main">
+          <a href="#start">Quickstart</a><a href="#guide">Guide</a
+          ><a href="#bench">Benchmarks</a
+          ><a href="#api-0.1.0rc4">API reference</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="wrap hero">
+        <div class="intro">
+          <div class="eyebrow"><span></span> PySpark cache advisor</div>
+          <h1>Which <br />DataFrames are <em>worth caching?</em></h1>
+          <p>
+            Compare the cost of rebuilding a DataFrame with keeping it in
+            memory. Get read-only advice before you change your Spark job.
+          </p>
+          <div class="actions">
+            <a class="cta" href="#start"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m4 6 6 6-6 6m9 0h7" />
+              </svg>
+              Run the demo</a
+            >
+            <a href="#method">How it works <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="visual">@stack@</div>
+      </section>
+      <section id="calculator" class="wrap panel">
+        <div class="pair titlebar">
+          <h2>
+            <span class="badge"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="2" width="16" height="20" rx="3" />
+                <path
+                  d="M8 7h8M8 12h.1M12 12h.1M16 12h.1M8 17h.1M12 17h.1M16 17h.1"
+                /></svg
+            ></span>
+            Cache calculator
+          </h2>
+          <div class="presets">
+            <label for="example">Scenario</label
+            ><select id="example">
+              <option value="base">Repeated reads</option>
+              <option value="single">Single use</option>
+              <option value="busy">High pressure</option>
+              <option disabled value="custom">Custom</option>
+            </select>
+          </div>
+        </div>
+        <div class="calc">
+          <div>
+            <div class="pair">
+              <h3>Inputs</h3>
+              <button id="reset">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" /></svg
+                >Reset
+              </button>
+            </div>
+            <div id="inputs">@inputs@</div>
+            <small>Synthetic inputs · Whole numbers only</small>
+          </div>
+          <div class="result">
+            <div role="status" aria-atomic="true">
+              <div class="pair">
+                <h3>Estimated net time saved</h3>
+                <span id="verdict"></span>
+              </div>
+              <strong id="net">Unknown</strong>
+              <div id="message">Enable JavaScript for local estimates.</div>
+            </div>
+            <div id="plot" hidden>
+              <svg viewBox="0 0 420 114" aria-hidden="true">
+                <defs>
+                  <linearGradient id="area" x2="0" y2="1">
+                    <stop stop-color="currentColor" stop-opacity=".25" />
+                    <stop
+                      offset="1"
+                      stop-color="currentColor"
+                      stop-opacity="0"
+                    />
+                  </linearGradient>
+                </defs>
+                <path class="grid" d="M6 8H414M6 40H414M6 72H414M6 104H414" />
+                <path id="shade" fill="url(#area)" />
+                <g class="stock">
+                  <path id="without" />
+                  <circle id="end1" cx="414" r="5" />
+                </g>
+                <g class="cached">
+                  <path id="with" />
+                  <circle id="end2" cx="414" r="5" />
+                </g>
+              </svg>
+              <div class="pair">
+                <small>Setup</small><small id="horizon"></small>
+              </div>
+              <div class="pair legend">
+                <span>Recompute</span><b id="baseline"></b>
+              </div>
+              <div class="pair legend">
+                <span>Cache</span><b id="cached"></b>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="wrap docs">
+        <section id="method">
+          <h2>How it works</h2>
+          <p>
+            For one new memory cache, multiply future reads by the difference
+            between recompute and cached read time. Subtract one-time costs for
+            filling the cache, garbage collection, spilling and displaced work.
+            Seconds refer to wall time over the remaining reads.
+          </p>
+          <pre><code>4 × (42 − 12) − (14 + 3 + 2 + 5) = 96 s</code></pre>
+          <p>
+            This low-confidence forecast assumes stable, isolated data, safe
+            ownership and lifetime, enough capacity, no other vetoes and zero
+            timing uncertainty. The balanced policy requires more than 1 second
+            of net benefit. Memory pressure at 80% or higher vetoes caching.
+            Clear a field for unknown evidence. A negative estimate predicts
+            extra time.
+          </p>
+          <p>
+            To measure savings, subtract elapsed time with caching from a
+            matched baseline. Check identical outputs and include cache setup
+            and removal. A forecast never establishes a measured gain.
+          </p>
+        </section>
+        <section id="start">
+          <div class="tag">Quickstart</div>
+          <h2>Run your first report</h2>
+          <p>
+            Use a fresh Python 3.11 environment with pip and a POSIX shell. Put
+            the trusted local candidate wheel in the current directory and set
+            <code>WHEEL</code> to its filename. The bundled example runs offline
+            without Spark or Java.
+          </p>
+          <pre><code>@quick@</code></pre>
+          <p>
+            Find Stage 1 and 22,580 bytes of disk spill. Compare partition sizes
+            before changing partition counts. The log alone cannot tell you
+            which DataFrame caused the spill.
+          </p>
+          <h3>Explore the CLI</h3>
+          <pre><code>sparko demo --format json
+sparko diagnose --help</code></pre>
+        </section>
+        <section id="guide">
+          <h2>Operating guide</h2>
+          <p>
+            <a href="#editors">Editor setup</a> ·
+            <a href="#rules">Rule catalog</a> ·
+            <a href="#commands">Commands</a> ·
+            <a href="#faq">FAQ and migration</a>
+          </p>
+          <table>
+            <caption>
+              Tested platforms · Scope of local verification
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Runtime</th>
+                <th scope="col">Coverage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Python only</th>
+                <td>Offline CLI and reports, including this wheel’s demo</td>
+              </tr>
+              <tr>
+                <th scope="row">Classic 3.5.10</th>
+                <td>Read-only scopes, plans and optional matching listener</td>
+              </tr>
+              <tr>
+                <th scope="row">Classic 4.2.1 and 4.3.0</th>
+                <td>Public recommendation scope smoke only</td>
+              </tr>
+              <tr>
+                <th scope="row">Connect 4.2.1</th>
+                <td>Local client and server, public scope only</td>
+              </tr>
+              <tr>
+                <th scope="row">EMR and Databricks</th>
+                <td>Unverified. Keep bundled dependencies intact.</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3>Modes and privacy</h3>
+          <p>
+            <code>observe</code> counts scopes and failures by default.
+            <code>recommend</code> adds read-only advice.
+            <code>apply</code> requests changes but mutation is disabled.
+            <code>adaptive</code> skips when history is unavailable. Offline
+            replay never controls a live cache.
+          </p>
+          <p>
+            This page calculates locally without analytics. Use synthetic data.
+            CLI inputs stay local. Keep event logs, reports and opt-in history
+            on restricted storage. Review outputs before sharing.
+          </p>
+          <h3>Tested platforms</h3>
+          <p>
+            Local checks on macOS arm64 with Python 3.11.9 and JDK 17.0.2 for
+            Spark. The matrix describes specific probes on the earlier core
+            candidate.
+          </p>
+
+          <h3>Troubleshooting</h3>
+          <p>
+            If the command is missing, activate the environment that received
+            the wheel. If the listener is absent or incompatible, use offline
+            diagnosis. For SKIP, check remaining reads and paired costs. Leave
+            shared caches untouched.
+          </p>
+        </section>
+        <section id="editors">
+          <h2>Set up your editor</h2>
+          <p>
+            Use checked local archives in a fresh profile. Pick a trusted Python
+            3.11+ executable outside your project. The interpreter can run
+            arbitrary code. Neither editor needs Spark for static analysis.
+          </p>
+          <details>
+            <summary>VS Code desktop</summary>
+            <p>
+              Choose Extensions → Install from VSIX and open the verified Sparko
+              Local VSIX. In a trusted local folder open a Python file. Use the
+              Command Palette to run
+              <strong>Sparko: Select Local Python for This Folder</strong>.
+              Confirm the path. Open Problems or run
+              <strong>Sparko: Show Analysis Panel</strong>. Remote and virtual
+              folders are unsupported.
+            </p>
+            <p>
+              Run
+              <strong>Sparko: Stop Analysis and Forget Interpreters</strong> to
+              clear selections. Reloading also clears consent. Uninstall from
+              Extensions.
+            </p>
+          </details>
+          <details>
+            <summary>PyCharm Community</summary>
+            <p>
+              Use the pinned PC-252.28539.168 build. In Settings → Plugins
+              choose Install Plugin from Disk, select the verified ZIP and
+              restart. Open a trusted Python project. Choose View → Tool Windows
+              → Sparko → <strong>Select / restart Python</strong>. Confirm the
+              executable. Select a result and choose
+              <strong>Go to line</strong>. Stop clears the selection. Remove the
+              plugin in Settings and restart.
+            </p>
+            <p>
+              Professional and IntelliJ IDEA installations remain unverified. Do
+              not override compatibility warnings.
+            </p>
+          </details>
+          <details>
+            <summary>Try a diagnostic and reverse a fix</summary>
+            <p>
+              On a blank Python line type <code>spark.range(10).cache()</code>.
+              Leave it unexecuted. Expect SPK003. Preview the suppression with
+              Quick Fix or the inspection action. Accept only the displayed
+              comment, then use Undo. A suppression affects the entire line for
+              its rule. Lines with existing comments or continuations may need
+              manual editing.
+            </p>
+            <p>
+              If results disappear, correct syntax, check the active buffer is
+              at most 256 KiB and select Python again. Editing clears
+              measurements. Use only sanitized local hints or reports and verify
+              their origin separately.
+            </p>
+          </details>
+        </section>
+        <section id="commands">
+          <h2>Command reference</h2>
+          <p>
+            Use <code>sparko COMMAND --help</code> for each command. Text is the
+            default. Use <code>--format json</code> for automation. Read
+            diagnostics on standard output and errors on standard error. Invalid
+            input returns 2.
+          </p>
+          <dl>
+            <dt>demo · diagnose PATH</dt>
+            <dd>
+              Read the bundled example or a local UTF-8 Spark JSON Lines file,
+              gzip file or consecutive rolling directory. Use
+              <code>--rules</code> for distributions or
+              <code>--report</code> for a summary.
+              <code>--context FILE</code> adds comparison information. HTML
+              output implies a report and cannot accompany rules.
+            </dd>
+            <dt>analyze JOB.py</dt>
+            <dd>
+              Inspect UTF-8 syntax without running it. Optional
+              <code>--hints FILE</code> models cost ranges in bytes and
+              milliseconds. A file containing
+              <code>{"future_reads":2}</code> leaves costs unknown.
+            </dd>
+            <dt>compare BEFORE AFTER</dt>
+            <dd>
+              Supply two complete run JSON files with matching source and
+              context. The difference is after minus before. Positive elapsed
+              time is slower. HTML output is available.
+            </dd>
+            <dt>benchmark JOB.py</dt>
+            <dd>
+              Preview a command. Only <code>--execute</code> authorizes a
+              trusted script on POSIX. Its actions may spend money or change
+              files. Trial directories provide no sandbox. Set
+              <code>--output DIR</code> to an existing private directory,
+              <code>--repeat</code> to 1–10 and <code>--timeout</code> to 1–3600
+              seconds. Stop on first failure. A timeout returns 124, other trial
+              failures return 1.
+            </dd>
+          </dl>
+        </section>
+        <section id="rules">
+          <h2>Rule catalog</h2>
+          <p>
+            Static hints follow visible action paths. Unknown calls, dynamic
+            control flow and external consumers limit what can be inferred.
+            Check the actual workload before editing.
+          </p>
+          <details>
+            <summary>Source diagnostics · Python and editors</summary>
+            <dl>@syntax@</dl>
+          </details>
+          <details>
+            <summary>Runtime checks · evidence and next steps</summary>
+            <p>
+              Stage distributions come from complete event data. Cache,
+              repetition and executor checks need separate observations. Missing
+              evidence leaves a check unknown.
+            </p>
+            <dl>@runtime@</dl>
+          </details>
+        </section>
+        <section id="bench">
+          <h2>Benchmark evidence</h2>
+          <h3>How much time does tracking add?</h3>
+          <p>
+            Explore 16 synthetic workloads from the 0.1.0rc3 evaluation on local
+            Spark Classic 3.5.10. Each workload ran six times in randomized
+            blocks. Positive changes mean slower runs.
+          </p>
+          <div class="chart" id="workloads">
+            <div class="pair">
+              <label for="workload">Workload</label
+              ><select id="workload">
+                @workloads@
+              </select>
+            </div>
+            <div aria-live="polite" aria-atomic="true">@comparisons@</div>
+          </div>
+          <p>
+            Each change is the median of paired differences relative to stock
+            Spark. The ranges are nominal 96.875% sign intervals for each
+            comparison. They can include both a slowdown and a speedup. A wide
+            interval leaves the overhead unresolved.
+          </p>
+          <p>
+            Across the original workload study, observe changed wall time by
+            +1.46% (−0.75% to +5.09%). Single-use recommend changed it by
+            +16.92% (−28.15% to +55.67%). Neither upper bound cleared its
+            target.
+          </p>
+          <details>
+            <summary>Why does the precision test look different?</summary>
+            <p>
+              A separate filtered range test used 3,000 randomized pairs per
+              mode in six JVMs. The upper ends of the 96.875% intervals across
+              JVM medians were +0.49% for observe and +1.39% for recommend.
+              Those results apply to that operation. They cannot establish
+              overhead for joins, spill or other workloads.
+            </p>
+          </details>
+          <h3>Earlier ETL experiment</h3>
+          <div class="chart" data-times="@times@">
+            <div class="pair">
+              <h3>ETL wall time</h3>
+              <select aria-label="Benchmark trial" id="trial">
+                <option value="-1">Median per arm</option>
+              </select>
+            </div>
+            <div id="bars" aria-live="polite"></div>
+          </div>
+          <p>
+            One synthetic ETL workload from a local Classic 3.5.10 benchmark,
+            60,000 rows and two actions. Six paired evaluation trials after
+            warmup compare stock Spark, manual caching, observe and recommend.
+            Wall time includes cache work and excludes session startup.
+          </p>
+          <p>
+            Historical fixture, separate from current qualification. Paired
+            median changes against stock with nominal 96.875% sign intervals
+            follow. Positive means slower. @effects@. These noisy local trials
+            cannot establish a speedup or predict cluster performance. Only the
+            manual arm cached data.
+          </p>
+          <a href="etl.csv" download
+            >Download raw trial times (CSV, nanoseconds)</a
+          >
+        </section>
+        <section id="api-0.1.0rc4">
+          <div class="tag">0.1.0rc4</div>
+          <h2>Python API reference</h2>
+          <p>
+            With an existing session <code>spark</code> and DataFrame
+            <code>customers</code> containing region and tier columns, this
+            example runs two explicit application actions.
+          </p>
+          <pre><code>@example@</code></pre>
+          <dl>
+            <dt><code>Sparko.enable(spark, …)</code></dt>
+            <dd>
+              Opens a scoped handle. Defaults to observe and balanced. Closing
+              it leaves the caller’s session running.
+            </dd>
+            <dt><code>opt.track(frame, …)</code></dt>
+            <dd>
+              Yields the same object. The expected use count is a hint. Use a
+              synthetic name.
+            </dd>
+            <dt><code>opt.report().to_text()</code></dt>
+            <dd>
+              Returns a text summary. Expect SKIP with incomplete evidence.
+            </dd>
+          </dl>
+          <details>
+            <summary>Public signatures and properties</summary>
+            <dl>@reference@</dl>
+          </details>
+          <h3>Architecture and lifecycle</h3>
+          <p>
+            Each handle owns a lock and local counters.
+            <code>manage</code> makes a one-shot conditional decision before an
+            action. Set <code>dry_run=True</code> and inspect
+            <code>advice</code> after entry. Even a positive estimate grants no
+            right to release a shared cache. The listener is optional and pinned
+            to local Classic 3.5.10 with Scala 2.12.18 and Java 17. Other
+            platforms can use offline analysis. Closing a handle leaves Spark
+            running.
+          </p>
+          <h3>Version history</h3>
+          <p>
+            0.1.0rc1 introduced the offline candidate with demo, diagnosis and
+            read-only guidance. The 0.1.0rc2+shadow1 evaluation added offline
+            prediction. 0.1.0rc2+shadow2 added simulated policy replay.
+            0.1.0rc2+shadow3 checks retry identity and metric totals.
+            0.1.0rc2+shadow4 supports the demo from packaged resources. 0.1.0rc3
+            reduces scope allocations and rejects conflicting telemetry links
+            before creating jobs. 0.1.0rc4 explains conflicting report flags and
+            adds a workload explorer. Results are measured evaluations with documented scope.
+          </p>
+        </section>
+        <section id="faq">
+          <h2>FAQ and migration</h2>
+          <details>
+            <summary>Can I use a public registry?</summary>
+            <p>
+              This private preview has no verified public distribution. Match
+              the digest of each local archive against the reviewed list. Avoid
+              similarly named packages. Keep the previous files until the demo
+              and diagnostics work. To roll back Python, create a clean
+              environment and repeat the quickstart with the previous wheel. For
+              editors remove the current installation and select the previous
+              archive in a clean profile. Reconfirm the interpreter.
+            </p>
+          </details>
+          <details>
+            <summary>Why did a profitable estimate still yield SKIP?</summary>
+            <p>
+              Ownership, missing or stale inputs, headroom, pressure and
+              uncertainty can veto an estimate. A repeated logical plan cannot
+              prove a cache belongs to you. Measure the full lifecycle including
+              fill and cleanup.
+            </p>
+          </details>
+          <details>
+            <summary>How should I report an issue?</summary>
+            <p>
+              Use the approved private support channel. Include the version,
+              platform, rule, expected result and a minimal synthetic example.
+              Never post credentials, source, paths, raw logs or real plans.
+              Report security findings privately. Contributions need regression
+              tests and rights review.
+            </p>
+          </details>
+          <p>
+            License, copyright attribution and redistribution rights await
+            approval. Keep these evaluation materials private.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer class="wrap pair">
+      Sparko · Private preview <a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

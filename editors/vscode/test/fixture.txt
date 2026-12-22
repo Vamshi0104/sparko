@@ -1,0 +1,4 @@
+d = spark.range(6).orderBy('id')
+d.count()
+é = '🐍'; d.show()
+raise RuntimeError("NEVER_EXECUTE")

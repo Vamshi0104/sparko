@@ -1,0 +1,13 @@
+googleapis-common-protos==1.76.0
+grpcio==1.86.1
+grpcio-status==1.86.1
+numpy==2.4.6
+pandas==3.1.2
+protobuf==7.37.1
+pyarrow==26.0.1
+pyspark-client==4.2.1
+python-dateutil==4.0.0
+PyYAML==6.0.5
+typing_extensions==4.16.0
+tzdata==2026.6
+zstandard==0.26.0

@@ -1,0 +1,83 @@
+{
+  "actual": "not_attempted",
+  "as_of_ms": 1000000,
+  "assumptions": [
+    "Read count is a forecast. Only candidate work after first fill is compared.",
+    "Extra GC and spill exclude costs already timed. Bounds are scenarios, not guarantees."
+  ],
+  "codes": [
+    "benefit.positive"
+  ],
+  "conditions": {
+    "blocked": false,
+    "capacity_bytes": 8192,
+    "gc_fraction": 0.01,
+    "isolated": true,
+    "ownership": "absent",
+    "pressure": 0.2,
+    "resident_level": null,
+    "safe_lifetime": true,
+    "stable": true,
+    "unchanged_ms": 400000
+  },
+  "confidence": "low",
+  "decision_reason": "benefit.positive",
+  "economics": {
+    "baseline_s": 168.0,
+    "cached_read_s": 12.0,
+    "gc_s": 3.0,
+    "lower_s": 96.0,
+    "materialization_s": 14.0,
+    "net_ms": 96000,
+    "net_s": 96.0,
+    "nonloss_reads": 1,
+    "opportunity_s": 5.0,
+    "profitable_reads": 1,
+    "recompute_s": 42.0,
+    "savings_percent": 57.142857142857146,
+    "spill_s": 2.0,
+    "upper_s": 96.0
+  },
+  "effect_reason": "safety.read_only",
+  "estimated_size_bytes": null,
+  "financial_cost_usd": null,
+  "future_reads": 4,
+  "intent": "cache",
+  "level": "MEMORY_ONLY",
+  "limitations": [
+    "forecast",
+    "window_only"
+  ],
+  "lineage_depth": 7,
+  "missing": [],
+  "newest_ms": 1000000,
+  "next_action": "Validate this level in an isolated paired run before considering a change.",
+  "oldest_ms": 1000000,
+  "provenance": "hint",
+  "sample_count": 1,
+  "schema_version": 1,
+  "thresholds": {
+    "cooldown_ms": 60000,
+    "gc_limit": 0.1,
+    "max_age_ms": 300000,
+    "min_benefit_s": 1,
+    "min_history": 3,
+    "pressure_limit": 0.8,
+    "spill_limit_bytes": 268435456
+  },
+  "window": {
+    "disk_spill_bytes": 0,
+    "end_epoch_ms": 1000000,
+    "gc_ms": 500,
+    "memory_spill_bytes": 0,
+    "observed_size_bytes": 8192,
+    "observed_uses": 9,
+    "schema_version": 1,
+    "shuffle_read_bytes": null,
+    "shuffle_write_bytes": null,
+    "source": "listener",
+    "stage_retries": null,
+    "start_epoch_ms": 990000,
+    "task_time_ms": 9000
+  }
+}

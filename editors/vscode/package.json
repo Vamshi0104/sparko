@@ -1,0 +1,59 @@
+{
+  "name": "sparko-local",
+  "publisher": "sparko-private",
+  "version": "0.1.1",
+  "displayName": "Sparko Local",
+  "description": "Local read-only PySpark analysis and sanitized run reports",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:python"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "sparko.select",
+        "title": "Sparko: Select Local Python for This Folder"
+      },
+      {
+        "command": "sparko.panel",
+        "title": "Sparko: Show Analysis Panel"
+      },
+      {
+        "command": "sparko.report",
+        "title": "Sparko: Open Local Run Report"
+      },
+      {
+        "command": "sparko.hints",
+        "title": "Sparko: Load ROI Hints"
+      },
+      {
+        "command": "sparko.stop",
+        "title": "Sparko: Stop Analysis and Forget Interpreters"
+      }
+    ]
+  },
+  "icon": "icon.png",
+  "keywords": [
+    "pyspark",
+    "spark",
+    "diagnostics",
+    "performance"
+  ]
+}
