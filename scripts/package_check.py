@@ -54,7 +54,7 @@ def check(work: Path, name: str) -> None:
     shutil.copy(ROOT / "README.md", tree)
     shutil.copy(ROOT / "LICENSE", tree)
     subprocess.run(
-        [sys.executable, "-m", "build", "--no-isolation", "--sdist"],
+        [sys.executable, "-m", "build", "--sdist"],
         cwd=tree,
         check=True,
     )
@@ -66,9 +66,7 @@ def check(work: Path, name: str) -> None:
             "-m",
             "pip",
             "wheel",
-            "--no-index",
             "--no-deps",
-            "--no-build-isolation",
             "--no-cache-dir",
             "--wheel-dir",
             "dist",
