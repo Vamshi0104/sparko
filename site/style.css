@@ -824,3 +824,432 @@ details dd {
     font-size: 13px;
   }
 }
+
+/* Long-form developer guide: one visible chapter, six expandable chapters,
+   with the original calculator and documentation available on the same page. */
+.feature-guide {
+  margin-top: 24px;
+  padding: clamp(20px, 4vw, 48px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.feature-intro h2 {
+  font-size: clamp(30px, 4vw, 48px);
+  max-width: 900px;
+  margin: 10px 0 18px;
+}
+.feature-intro > p {
+  max-width: 850px;
+}
+.feature-intro .tag {
+  color: var(--accent);
+  font-weight: 650;
+  margin: 0;
+}
+.feature-note {
+  padding: 15px 18px;
+  background: var(--tint);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  color: var(--body);
+}
+.feature-figure {
+  margin: 20px 0;
+  padding: clamp(14px, 2.7vw, 24px);
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.feature-figure figcaption {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--body);
+  margin-top: 14px;
+}
+.feature-flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.feature-flow li {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.feature-flow li strong {
+  color: var(--accent);
+}
+.feature-flow li span {
+  font-size: 13px;
+  color: var(--body);
+}
+.feature-toc {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 28px 0;
+}
+.feature-toc a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-decoration: none;
+  padding: 11px 14px;
+  border-radius: 9px;
+}
+.feature-toc a:hover {
+  background: var(--soft);
+}
+.feature-toc span {
+  font-size: 12px;
+  color: var(--body);
+  white-space: nowrap;
+}
+.feature-chapter {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 12px;
+}
+.feature-chapter > summary {
+  padding: 18px 20px;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+}
+.feature-chapter > summary > span {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: calc(100% - 26px);
+}
+.feature-chapter > summary strong {
+  font-size: clamp(18px, 2.3vw, 23px);
+}
+.chapter-description {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--body);
+}
+.feature-chapter[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.chapter-content {
+  padding: 0 clamp(15px, 2.5vw, 28px);
+}
+.feature-item {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.feature-item:last-child {
+  border-bottom: 0;
+}
+.feature-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.feature-heading h3 {
+  font-size: clamp(18px, 2vw, 23px);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  margin: 0;
+}
+.feature-status {
+  display: inline-block;
+  color: var(--green);
+  background: var(--mint);
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 4px 10px;
+  font-weight: 650;
+}
+.feature-status.experimental {
+  color: var(--accent);
+  background: var(--soft);
+}
+.feature-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.feature-pair > div {
+  min-width: 0;
+}
+.feature-pair pre {
+  margin-top: 8px;
+}
+.feature-pair h4 {
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--body);
+}
+.feature-guide pre {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.benefit {
+  color: var(--body);
+  margin-bottom: 0;
+}
+.benefit strong {
+  color: var(--ink);
+}
+.feature-table {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.feature-table table {
+  table-layout: fixed;
+}
+.feature-bars > div {
+  display: grid;
+  grid-template-columns: minmax(80px, 160px) minmax(30px, 1fr) minmax(
+      58px,
+      auto
+    );
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.feature-bars strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.feature-bars progress {
+  display: block;
+  height: 14px;
+}
+.branch-diagram {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.branch-diagram > div,
+.shared-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+  text-align: center;
+}
+.branch-diagram span,
+.shared-diagram span {
+  display: block;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.branch-diagram span + span::before,
+.shared-diagram > span + span::before {
+  content: "↓";
+  display: block;
+  color: var(--body);
+  margin-top: -21px;
+  margin-bottom: 4px;
+}
+.shared-diagram > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.branch-diagram .diagram-risk {
+  border: 1px dashed var(--accent);
+}
+.shared-diagram .diagram-good {
+  background: var(--mint);
+  color: var(--green);
+  font-weight: 600;
+}
+.lineage-svg,
+.gc-plot,
+.timeline-svg {
+  display: block;
+  width: min(100%, 585px);
+  height: auto;
+  margin: auto;
+}
+.lineage-node {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.lineage-edge {
+  fill: none;
+  stroke: var(--body);
+  stroke-width: 1.25;
+}
+.lineage-focus {
+  fill: var(--soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.lineage-label {
+  fill: var(--ink);
+  font-size: 12px;
+  text-anchor: middle;
+}
+.lineage-small {
+  font-size: 9px;
+}
+.plot-label {
+  fill: var(--body);
+  font-size: 10px;
+  text-anchor: middle;
+}
+.gc-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.gc-dot {
+  fill: var(--accent);
+}
+.timeline-a {
+  fill: var(--accent);
+}
+.timeline-b {
+  fill: var(--green);
+}
+.timeline-hold {
+  fill: var(--halo);
+  stroke: var(--accent);
+}
+.timeline-end {
+  text-anchor: end;
+  fill: var(--green);
+  font-size: 11px;
+}
+.editor-example .editor-title {
+  display: flex;
+  justify-content: space-between;
+  color: var(--body);
+  font-size: 14px;
+}
+.editor-example .editor-title span {
+  color: var(--accent);
+  font-weight: 600;
+}
+.feature-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+.feature-metrics > div {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--tint);
+}
+.feature-metrics span,
+.feature-metrics strong {
+  display: block;
+}
+.feature-metrics span {
+  color: var(--body);
+  font-size: 13px;
+}
+.feature-metrics strong {
+  color: var(--accent);
+  font-size: clamp(20px, 3vw, 30px);
+  line-height: 1.3;
+}
+.budget-strip {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 3px;
+}
+.budget-strip span {
+  background: var(--soft);
+  border-radius: 6px;
+  text-align: center;
+  padding: 10px 2px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.budget-strip span:nth-child(2) {
+  background: var(--mint);
+  color: var(--green);
+}
+.budget-strip span:last-child {
+  background: var(--line);
+}
+.budget-legend {
+  padding-left: 20px;
+  font-size: 14px;
+}
+.feature-workflow {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.feature-workflow h3 {
+  font-size: clamp(23px, 3vw, 32px);
+}
+.feature-cta {
+  display: inline-block;
+  background: var(--soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  padding: 10px 15px;
+  border-radius: 9px;
+  text-decoration: none;
+}
+@media (max-width: 1050px) {
+  .feature-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .feature-pair,
+  .feature-toc {
+    grid-template-columns: 1fr;
+  }
+  .feature-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .feature-flow {
+    grid-template-columns: 1fr;
+  }
+  .feature-guide {
+    padding: 18px;
+  }
+  .feature-chapter > summary {
+    padding: 14px 12px;
+  }
+  .chapter-content {
+    padding: 0 12px;
+  }
+  .feature-bars > div {
+    grid-template-columns: minmax(65px, 1fr) minmax(30px, 0.8fr) minmax(
+        40px,
+        auto
+      );
+    gap: 7px;
+    font-size: 12px;
+  }
+  .feature-table th,
+  .feature-table td {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+}

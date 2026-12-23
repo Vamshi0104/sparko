@@ -1,0 +1,2116 @@
+<section
+  class="wrap feature-guide"
+  id="features"
+  aria-labelledby="features-title"
+>
+  <div class="feature-intro">
+    <p class="tag">Developer guide</p>
+    <h2 id="features-title">
+      Why use Sparko?<br />39 features, explained with PySpark examples.
+    </h2>
+    <p>
+      Find performance issues as you write code, diagnose real Spark execution,
+      evaluate cache decisions, and verify improvements. Sparko is a local,
+      read-only performance diagnostics and caching advisory toolkit. It does
+      not automatically persist, unpersist, evict or modify Spark configuration.
+    </p>
+    <p class="feature-note">
+      The examples below explain supported capabilities and their boundaries.
+      Except for the bundled demo, numerical scenarios are illustrative, not
+      measured speedup claims. Recommendations require developer review.
+    </p>
+  </div>
+  <figure class="feature-figure">
+    <ol class="feature-flow">
+      <li>
+        <strong>Write PySpark code</strong><span>IDE · VS Code · PyCharm</span>
+      </li>
+      <li>
+        <strong>Analyze and evaluate</strong
+        ><span>Static rules · Lineage · Cache ROI</span>
+      </li>
+      <li>
+        <strong>Execute and observe</strong
+        ><span>Event logs · Spill · Skew · Memory</span>
+      </li>
+      <li>
+        <strong>Improve and verify</strong
+        ><span>Manual changes · Matched run comparisons</span>
+      </li>
+    </ol>
+    <figcaption>
+      Sparko helps before, during and after execution. Offline analysis does not
+      submit Spark work.
+    </figcaption>
+  </figure>
+  <div class="feature-toc" aria-label="Feature guide chapters">
+    <a href="#writing">Writing PySpark <span>1–9</span></a
+    ><a href="#cache-advice">Cache recommendations <span>10–16</span></a
+    ><a href="#runtime-diagnostics">Runtime diagnostics <span>17–25</span></a
+    ><a href="#integration">Runtime integration <span>26–30</span></a
+    ><a href="#proving">Benchmarks and evidence <span>31–35</span></a
+    ><a href="#intelligence">Experimental intelligence <span>36–37</span></a
+    ><a href="#safety">Safety and privacy <span>38–39</span></a
+    ><a href="#glue-example">End-to-end Glue example <span>Workflow</span></a>
+  </div>
+  <details class="feature-chapter" id="writing" open>
+    <summary>
+      <span
+        ><strong>Writing PySpark code</strong
+        ><span class="chapter-description"
+          >Find potential problems before deploying a job.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <article class="feature-item" id="feature-1">
+        <div class="feature-heading">
+          <h3>1. Unnecessary recomputation · SPK001</h3>
+          <span class="feature-status">Static analysis</span>
+        </div>
+        <p>
+          Spark transformations are lazy. Separate actions can repeat expensive
+          upstream work when a shared result is not persisted.
+        </p>
+        <div class="feature-pair">
+          <div>
+            <h4>Before</h4>
+            <pre><code>transactions = spark.read.parquet(&quot;transactions&quot;)
+customers = spark.read.parquet(&quot;customers&quot;)
+base = transactions.join(customers, &quot;customer_id&quot;)
+
+base.groupBy(&quot;region&quot;).count().show()
+base.groupBy(&quot;segment&quot;).count().show()</code></pre>
+          </div>
+          <div>
+            <h4>Potential improvement</h4>
+            <pre><code>from pyspark import StorageLevel
+
+base = transactions.join(customers, &quot;customer_id&quot;)
+base.persist(StorageLevel.MEMORY_AND_DISK)
+try:
+    base.groupBy(&quot;region&quot;).count().show()
+    base.groupBy(&quot;segment&quot;).count().show()
+finally:
+    base.unpersist()</code></pre>
+          </div>
+        </div>
+        <pre><code>sparko analyze job.py
+# SPK001: Repeated action paths through an
+# uncached transformation.</code></pre>
+        <figure class="feature-figure">
+          <div class="feature-pair">
+            <div>
+              <h4>Without suitable caching</h4>
+              <div class="branch-diagram">
+                <div>
+                  <span>Read</span><span class="diagram-risk">Join</span
+                  ><span>Region</span>
+                </div>
+                <div>
+                  <span>Read</span><span class="diagram-risk">Join</span
+                  ><span>Segment</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h4>With suitable caching</h4>
+              <div class="shared-diagram">
+                <span>Read → Join</span
+                ><span class="diagram-good">Cached result</span>
+                <div><span>Region</span><span>Segment</span></div>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            Potential repeated computation compared with suitable, populated
+            cache reuse. Spark may optimize some work independently.
+          </figcaption>
+        </figure>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Investigate redundant joins, input
+          processing and shuffle before deploying. Cache only when measured
+          reuse, storage and fill costs justify it.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-2">
+        <div class="feature-heading">
+          <h3>2. Unnecessary single-use cache · SPK002</h3>
+          <span class="feature-status">Static analysis</span>
+        </div>
+        <p>
+          Caching has costs. A cache populated for one visible consumer may not
+          pay for its population.
+        </p>
+        <div class="feature-pair">
+          <div>
+            <h4>Before</h4>
+            <pre><code>df = spark.read.parquet(&quot;orders&quot;).filter(&quot;amount &gt; 100&quot;)
+df.cache()
+df.write.parquet(&quot;output&quot;)
+df.unpersist()</code></pre>
+          </div>
+          <div>
+            <h4>Potential improvement</h4>
+            <pre><code>df = spark.read.parquet(&quot;orders&quot;).filter(&quot;amount &gt; 100&quot;)
+df.write.parquet(&quot;output&quot;)</code></pre>
+          </div>
+        </div>
+        <p>
+          <strong>Finding:</strong> One visible action on a cached result.
+          Verify downstream consumers before removing the registration.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Reduce needless memory and cache
+          fill overhead in one-time ETL operations.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-3">
+        <div class="feature-heading">
+          <h3>3. Unused cache · SPK003</h3>
+          <span class="feature-status">Static analysis</span>
+        </div>
+        <div class="feature-pair">
+          <div>
+            <h4>Before</h4>
+            <pre><code>df = spark.read.parquet(&quot;orders&quot;).filter(&quot;amount &gt; 100&quot;)
+df.cache()</code></pre>
+          </div>
+          <div>
+            <h4>Potential improvement</h4>
+            <pre><code>df = spark.read.parquet(&quot;orders&quot;).filter(&quot;amount &gt; 100&quot;)</code></pre>
+          </div>
+        </div>
+        <p>
+          <strong>Finding:</strong> No visible action before release or scope
+          end. A registration is lazy and does not necessarily mean data has
+          occupied executor memory.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Identify abandoned registrations,
+          remove unnecessary code and review missing processing logic.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-4">
+        <div class="feature-heading">
+          <h3>4. Missing cache cleanup · SPK004</h3>
+          <span class="feature-status">Static analysis</span>
+        </div>
+        <div class="feature-pair">
+          <div>
+            <h4>Before</h4>
+            <pre><code>df = spark.read.parquet(&quot;orders&quot;).filter(&quot;amount &gt; 100&quot;)
+df.cache()
+df.count()
+df.groupBy(&quot;region&quot;).count().show()</code></pre>
+          </div>
+          <div>
+            <h4>Potential improvement</h4>
+            <pre><code>df = spark.read.parquet(&quot;orders&quot;).filter(&quot;amount &gt; 100&quot;)
+df.cache()
+
+try:
+    df.count()
+    df.groupBy(&quot;region&quot;).count().show()
+finally:
+    df.unpersist()</code></pre>
+          </div>
+        </div>
+        <p>
+          <strong>Finding:</strong> Cache has no visible release in this scope.
+          Confirm ownership and all consumers before releasing.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Avoid accumulating owned caches
+          across notebook cells and multi-step ETL pipelines. Sparko never
+          releases user or shared caches.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-5">
+        <div class="feature-heading">
+          <h3>5. Duplicate expensive transformation · SPK005</h3>
+          <span class="feature-status">Static analysis</span>
+        </div>
+        <div class="feature-pair">
+          <div>
+            <h4>Before</h4>
+            <pre><code>transactions = spark.read.parquet(&quot;transactions&quot;)
+customers = spark.read.parquet(&quot;customers&quot;)
+regional_data = transactions.join(customers, &quot;customer_id&quot;)
+segment_data = transactions.join(customers, &quot;customer_id&quot;)
+regional_data.count()
+segment_data.show()</code></pre>
+          </div>
+          <div>
+            <h4>Potential improvement</h4>
+            <pre><code>joined = transactions.join(customers, &quot;customer_id&quot;)
+joined.count()
+joined.show()</code></pre>
+          </div>
+        </div>
+        <p>
+          <strong>Finding:</strong> Repeated expensive transformation on the
+          same input. Check plan equivalence and share work when appropriate.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Reduce duplicated joins, sorts and
+          supported transformations. Sharing a variable alone does not guarantee
+          runtime reuse.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-6">
+        <div class="feature-heading">
+          <h3>6. DataFrame lineage and dependency analysis</h3>
+          <span class="feature-status">Static analysis</span>
+        </div>
+        <pre><code>orders = spark.read.parquet(&quot;orders&quot;)
+customers = spark.read.parquet(&quot;customers&quot;)
+filtered = orders.filter(&quot;status = &#x27;COMPLETE&#x27;&quot;)
+joined = filtered.join(customers, &quot;customer_id&quot;)
+regional = joined.groupBy(&quot;region&quot;).count()
+segments = joined.groupBy(&quot;segment&quot;).count()
+regional.show()
+segments.show()</code></pre>
+        <p>
+          Follow recognized assignments, aliases, transformations, grouped
+          aggregations, actions, loops and conditional paths. A grouped count is
+          lazy, unlike a DataFrame count action.
+        </p>
+        <figure class="feature-figure">
+          <svg
+            class="lineage-svg"
+            viewBox="0 0 340 244"
+            role="img"
+            aria-label="Orders and customers feed a join; joined result feeds regional and segment aggregations and actions."
+          >
+            <g class="lineage-node">
+              <rect x="15" y="5" width="140" height="32" rx="6" />
+              <rect x="185" y="5" width="140" height="32" rx="6" />
+              <rect x="15" y="54" width="140" height="32" rx="6" />
+              <rect x="15" y="173" width="140" height="32" rx="6" />
+              <rect x="185" y="173" width="140" height="32" rx="6" />
+            </g>
+            <g class="lineage-edge">
+              <path
+                d="M85 37V54 M85 86V99H170V112 M255 37V99H170 M170 151V162H85V173 M170 162H255V173 M85 205V220 M255 205V220"
+              />
+            </g>
+            <rect
+              class="lineage-focus"
+              x="100"
+              y="112"
+              width="140"
+              height="39"
+              rx="7"
+            />
+            <g class="lineage-label">
+              <text x="85" y="25">orders</text>
+              <text x="255" y="25">customers</text>
+              <text x="85" y="74">filtered</text>
+              <text x="170" y="128">joined</text>
+              <text x="170" y="142" class="lineage-small">
+                Potential reuse point
+              </text>
+              <text x="85" y="193">regional</text>
+              <text x="255" y="193">segments</text>
+              <text x="85" y="235">show()</text>
+              <text x="255" y="235">show()</text>
+            </g>
+          </svg>
+          <figcaption>
+            Illustrative static dependency graph. The editor shows recognized
+            relationships; dynamic calls can hide lineage.
+          </figcaption>
+        </figure>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Trace common ancestors through
+          long scripts and identify possible reuse points, without equating a
+          static relationship with executed work.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-7">
+        <div class="feature-heading">
+          <h3>7. VS Code integration</h3>
+          <span class="feature-status">Local extension</span>
+        </div>
+        <p>
+          Analyze Python source in the active trusted editor without executing
+          the Spark application. Use Problems, hover explanations,
+          costly-transformation highlights, the relationship panel, ROI hints,
+          local run reports and previewable suppression quick fixes.
+        </p>
+        <figure class="feature-figure editor-example">
+          <div class="editor-title">transactions.py <span>1 problem</span></div>
+          <pre><code>df = spark.read.parquet(&quot;orders&quot;)
+df.cache()
+df.count()
+df.show()</code></pre>
+          <p>
+            <strong>SPK004 — Missing visible cache cleanup</strong><br />Confirm
+            ownership and completion of all consumers before release.
+          </p>
+          <figcaption>
+            Illustrative editor diagnostic, not an actual screenshot.
+          </figcaption>
+        </figure>
+        <p>
+          <a href="#editors">See editor installation and trust requirements.</a>
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Find potential issues during
+          development instead of deploying, waiting for a job, investigating and
+          redeploying.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-8">
+        <div class="feature-heading">
+          <h3>8. PyCharm integration</h3>
+          <span class="feature-status">Local plugin</span>
+        </div>
+        <p>
+          The local plugin provides PySpark inspections, weak warnings,
+          navigation to affected lines, a static DAG table, ROI hints, sanitized
+          reports and reversible suppression. For example, select a diagnostic
+          row for an unused cache, then choose Go to line.
+        </p>
+        <p>
+          Qualification covers the pinned PyCharm Community Edition
+          PC-252.28539.168 environment on macOS arm64, not every JetBrains IDE.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Bring the same analyzer into a
+          Python IDE without requiring Spark to run.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-9">
+        <div class="feature-heading">
+          <h3>9. Developer-controlled warning suppression</h3>
+          <span class="feature-status">Static analysis</span>
+        </div>
+        <pre><code>df.cache()  # sparko: ignore[SPK002]</code></pre>
+        <p>
+          Use a rule-specific suppression on the diagnostic line for a reviewed
+          exception, such as an independently confirmed consumer outside the
+          visible scope. Only real comments qualify.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Keep intentional exceptions
+          explicit; avoid disabling all analysis or silently changing execution.
+        </p>
+      </article>
+    </div>
+  </details>
+  <details class="feature-chapter" id="cache-advice">
+    <summary>
+      <span
+        ><strong>Intelligent cache recommendations</strong
+        ><span class="chapter-description"
+          >Quantify costs, capacity, uncertainty and advice.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <article class="feature-item" id="feature-10">
+        <div class="feature-heading">
+          <h3>10. Cache ROI calculator</h3>
+          <span class="feature-status">Conditional model</span>
+        </div>
+        <p>
+          Net savings = future reads × (recomputation time − cached read time) −
+          incremental fill, GC, spill and opportunity costs. Count only reads
+          after initial fill; do not double-count costs already in timing.
+        </p>
+        <pre><code>4 × (42 s − 12 s) − (14 s + 3 s + 2 s + 5 s)
+= 96 s modeled net savings</code></pre>
+        <figure class="feature-figure">
+          <div class="feature-bars">
+            <div>
+              <span>Recompute</span
+              ><progress
+                value="168"
+                max="168"
+                aria-label="Recompute: 168 s"
+              ></progress
+              ><strong>168 s</strong>
+            </div>
+            <div>
+              <span>Cache</span
+              ><progress
+                value="72"
+                max="168"
+                aria-label="Cache: 72 s"
+              ></progress
+              ><strong>72 s</strong>
+            </div>
+          </div>
+          <figcaption>
+            One synthetic candidate, not whole-job savings. The interactive
+            calculator also evaluates pressure and a minimum margin.
+          </figcaption>
+        </figure>
+        <p>
+          <a class="feature-cta" href="#calculator"
+            >Try the interactive cache calculator ↑</a
+          >
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Compare the economics of
+          persistence rather than guessing. Positive modeled ROI is not
+          permission to cache; the scorer also checks safety and uncertainty.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-11">
+        <div class="feature-heading">
+          <h3>11. Break-even analysis</h3>
+          <span class="feature-status">Conditional model</span>
+        </div>
+        <p>
+          If each future recomputation costs 20 seconds, each cached read costs
+          8 seconds and incremental cache costs total 30 seconds, each
+          subsequent read saves 12 seconds before fixed cost.
+        </p>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Three additional reads are needed for positive benefit.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Future reads</th>
+                <th scope="col">Net benefit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1</th>
+                <td>−18 s</td>
+              </tr>
+              <tr>
+                <th scope="row">2</th>
+                <td>−6 s</td>
+              </tr>
+              <tr>
+                <th scope="row">3</th>
+                <td>+6 s</td>
+              </tr>
+              <tr>
+                <th scope="row">4</th>
+                <td>+18 s</td>
+              </tr>
+              <tr>
+                <th scope="row">5</th>
+                <td>+30 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Determine how much future reuse is
+          needed, and avoid materializing a cache with too few consumers.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-12">
+        <div class="feature-heading">
+          <h3>12. Cache memory estimation</h3>
+          <span class="feature-status">Modeled</span>
+        </div>
+        <pre><code>{
+  &quot;rows&quot;: [1000000, 1200000],
+  &quot;schema_bytes&quot;: [[8, 8], [20, 30], [8, 8]]
+}</code></pre>
+        <p>
+          The modeled footprint is 36–55.2 MB given these row widths. Supply
+          representation overhead, compression, replication and a consistent
+          byte bound. Use
+          <code>sparko analyze job.py --hints scenario.json</code>.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Estimate storage needs before
+          evaluating a large intermediate DataFrame. This is not measured JVM
+          residency.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-13">
+        <div class="feature-heading">
+          <h3>13. CACHE, SKIP and EVICT advice</h3>
+          <span class="feature-status">Advisory only</span>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Illustrative scenarios; qualifying evidence is required.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Candidate</th>
+                <th scope="col">Future reads</th>
+                <th scope="col">Modeled value</th>
+                <th scope="col">Advice example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Customer enrichment</th>
+                <td>8</td>
+                <td>+120 s</td>
+                <td>CACHE</td>
+              </tr>
+              <tr>
+                <th scope="row">Temporary filter</th>
+                <td>1</td>
+                <td>−3 s</td>
+                <td>SKIP</td>
+              </tr>
+              <tr>
+                <th scope="row">Completed result</th>
+                <td>0</td>
+                <td>Negative remaining value</td>
+                <td>EVICT candidate</td>
+              </tr>
+              <tr>
+                <th scope="row">Shared cache</th>
+                <td>5</td>
+                <td>+60 s</td>
+                <td>SKIP: ownership uncertain</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          A standalone scorer evaluates conservative bounds. EVICT requires an
+          exclusively owned incumbent and an upper bound beyond the negative
+          margin. A score is not an execution outcome.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Evaluate each candidate
+          independently without automatically touching storage.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-14">
+        <div class="feature-heading">
+          <h3>14. Memory-aware cache budget planning</h3>
+          <span class="feature-status">Planning only</span>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Example: 4 GB usable cache budget, feasible placement.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Candidate</th>
+                <th scope="col">Size</th>
+                <th scope="col">Modeled savings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Customer enrichment</th>
+                <td>2 GB</td>
+                <td>100 s</td>
+              </tr>
+              <tr>
+                <th scope="row">Transaction aggregation</th>
+                <td>6 GB</td>
+                <td>80 s</td>
+              </tr>
+              <tr>
+                <th scope="row">Product enrichment</th>
+                <td>1 GB</td>
+                <td>70 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figure class="feature-figure">
+          <div
+            class="budget-strip"
+            role="img"
+            aria-label="1 GB product enrichment, 2 GB customer enrichment, 1 GB remaining"
+          >
+            <span>1 GB</span><span>2 GB</span><span>1 GB</span>
+          </div>
+          <ul class="budget-legend">
+            <li>Product enrichment · 70 s</li>
+            <li>Customer enrichment · 100 s</li>
+            <li>Remaining capacity</li>
+          </ul>
+          <figcaption>
+            Transaction aggregation does not fit. The planner ranks conservative
+            marginal savings per reserved byte.
+          </figcaption>
+        </figure>
+        <p>
+          Account for executor-level headroom, existing reservations, shared
+          upstream work, replication, memory and disk tiers, stale evidence and
+          topology changes. Selection is greedy, not guaranteed globally
+          optimal.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Prioritize higher-value cache
+          candidates under limited capacity. Local accounting promises do not
+          guarantee Spark memory or authorize storage operations.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-15">
+        <div class="feature-heading">
+          <h3>15. Storage-level evaluation</h3>
+          <span class="feature-status">Advisory only</span>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Evaluate each exact level with its own costs and footprint.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Named storage level</th>
+                <th scope="col">Potential use</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">MEMORY_ONLY</th>
+                <td>Frequent reuse with enough memory</td>
+              </tr>
+              <tr>
+                <th scope="row">MEMORY_AND_DISK</th>
+                <td>Allow explicit disk fallback</td>
+              </tr>
+              <tr>
+                <th scope="row">MEMORY_AND_DISK_DESER</th>
+                <td>Deserialized memory with disk fallback</td>
+              </tr>
+              <tr>
+                <th scope="row">DISK_ONLY</th>
+                <td>Recomputation may cost more than disk reads</td>
+              </tr>
+              <tr>
+                <th scope="row">Replicated variants</th>
+                <td>Extra copies at higher capacity cost</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Mixed and disk proposals require explicit consent for both the budget
+          and candidate. Do not assume another storage level has the same read
+          cost or representation.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Choose storage alternatives
+          quantitatively instead of applying cache indiscriminately.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-16">
+        <div class="feature-heading">
+          <h3>16. Conservative, balanced and aggressive policies</h3>
+          <span class="feature-status">Advisory only</span>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Default scorer profiles; reaching a pressure, GC or spill limit
+              vetoes a change.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Policy</th>
+                <th scope="col">GC limit</th>
+                <th scope="col">Pressure limit</th>
+                <th scope="col">Minimum benefit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Conservative</th>
+                <td>5%</td>
+                <td>70%</td>
+                <td>5 s</td>
+              </tr>
+              <tr>
+                <th scope="row">Balanced</th>
+                <td>10%</td>
+                <td>80%</td>
+                <td>1 s</td>
+              </tr>
+              <tr>
+                <th scope="row">Aggressive</th>
+                <td>20%</td>
+                <td>90%</td>
+                <td>0.25 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <pre><code>from sparko import Sparko
+
+with Sparko.enable(spark, mode=&quot;recommend&quot;,
+                   policy=&quot;conservative&quot;) as opt:
+    ...</code></pre>
+        <p>
+          Profiles also constrain spill, freshness, cooldown and matched
+          history. The regular tracking API still needs independent evidence and
+          cannot mutate Spark.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Choose caution for production
+          stability or explore alternate thresholds in controlled performance
+          experiments.
+        </p>
+      </article>
+    </div>
+  </details>
+  <details class="feature-chapter" id="runtime-diagnostics">
+    <summary>
+      <span
+        ><strong>Runtime performance diagnostics</strong
+        ><span class="chapter-description"
+          >Inspect measured stage, task, cache and executor signals.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <article class="feature-item" id="feature-17">
+        <div class="feature-heading">
+          <h3>17. Spark event-log analysis</h3>
+          <span class="feature-status">Offline CLI</span>
+        </div>
+        <pre><code>sparko diagnose application.jsonl
+sparko demo</code></pre>
+        <p>
+          Read supported local JSON Lines, gzip or rolling logs without PySpark,
+          Java or a live cluster. Inspect elapsed time, completed and failed
+          stages, successful and failed tasks, retries, shuffle, spill and
+          cumulative task GC.
+        </p>
+        <div class="feature-metrics">
+          <div><span>Application time</span><strong>2.924 s</strong></div>
+          <div><span>Completed stages</span><strong>2</strong></div>
+          <div><span>Successful tasks</span><strong>4</strong></div>
+          <div><span>Task retries</span><strong>0</strong></div>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Bundled sanitized synthetic demo — actual recorded metrics.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Observed value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Memory spill</th>
+                <td>75,497,328 bytes (about 72 MiB)</td>
+              </tr>
+              <tr>
+                <th scope="row">Disk spill</th>
+                <td>22,580 bytes</td>
+              </tr>
+              <tr>
+                <th scope="row">Shuffle read</th>
+                <td>25,959 bytes</td>
+              </tr>
+              <tr>
+                <th scope="row">Shuffle write</th>
+                <td>25,959 bytes</td>
+              </tr>
+              <tr>
+                <th scope="row">Task JVM GC time</th>
+                <td>14 ms</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>Stage 1:</strong> Disk spill detected. Compare partition sizes
+          and skew before changing partition counts. The log cannot attribute it
+          to a particular DataFrame.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Prioritize the investigation
+          without manually navigating every stage and task in Spark UI. Missing
+          or conflicting evidence remains unknown.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-18">
+        <div class="feature-heading">
+          <h3>18. Data skew detection</h3>
+          <span class="feature-status">Runtime diagnostic</span>
+        </div>
+        <pre><code>transactions.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre>
+        <p>
+          A hot customer key can produce one large partition while most tasks
+          process much less. The rule tests actual input and shuffle read size
+          distributions, not duration alone.
+        </p>
+        <figure class="feature-figure">
+          <div class="feature-bars">
+            <div>
+              <span>Task 1</span
+              ><progress
+                value="45"
+                max="900"
+                aria-label="Task 1: 45 MiB"
+              ></progress
+              ><strong>45 MiB</strong>
+            </div>
+            <div>
+              <span>Task 2</span
+              ><progress
+                value="51"
+                max="900"
+                aria-label="Task 2: 51 MiB"
+              ></progress
+              ><strong>51 MiB</strong>
+            </div>
+            <div>
+              <span>Task 3</span
+              ><progress
+                value="48"
+                max="900"
+                aria-label="Task 3: 48 MiB"
+              ></progress
+              ><strong>48 MiB</strong>
+            </div>
+            <div>
+              <span>Task 4</span
+              ><progress
+                value="53"
+                max="900"
+                aria-label="Task 4: 53 MiB"
+              ></progress
+              ><strong>53 MiB</strong>
+            </div>
+            <div>
+              <span>Task 5</span
+              ><progress
+                value="47"
+                max="900"
+                aria-label="Task 5: 47 MiB"
+              ></progress
+              ><strong>47 MiB</strong>
+            </div>
+            <div>
+              <span>Task 6</span
+              ><progress
+                value="56"
+                max="900"
+                aria-label="Task 6: 56 MiB"
+              ></progress
+              ><strong>56 MiB</strong>
+            </div>
+            <div>
+              <span>Task 7</span
+              ><progress
+                value="52"
+                max="900"
+                aria-label="Task 7: 52 MiB"
+              ></progress
+              ><strong>52 MiB</strong>
+            </div>
+            <div>
+              <span>Task 8</span
+              ><progress
+                value="900"
+                max="900"
+                aria-label="Task 8: 900 MiB"
+              ></progress
+              ><strong>900 MiB</strong>
+            </div>
+          </div>
+          <figcaption>
+            Illustrative skewed stage: one task processes 900 MiB, versus about
+            50 MiB for peers. The actual rule needs complete successful task
+            evidence.
+          </figcaption>
+        </figure>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Investigate heavy keys, joins,
+          partition distribution and appropriate adaptive skew handling or
+          salting.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-19">
+        <div class="feature-heading">
+          <h3>19. Excessive shuffle detection</h3>
+          <span class="feature-status">Runtime diagnostic</span>
+        </div>
+        <pre><code>df = transactions.repartition(200, &quot;customer_id&quot;)
+result = df.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre>
+        <p>
+          Investigate stage-level large shuffle exchanges. Consider whether
+          explicit repartitioning is necessary, whether filtering earlier is
+          safe and whether unnecessary columns are transferred.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Identify potential unnecessary
+          network movement and disk pressure; correct changes depend on the
+          actual plan.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-20">
+        <div class="feature-heading">
+          <h3>20. Disk spill detection</h3>
+          <span class="feature-status">Runtime diagnostic</span>
+        </div>
+        <pre><code>result = transactions.orderBy(&quot;transaction_timestamp&quot;)</code></pre>
+        <p>
+          Large sorts, joins or aggregates can spill intermediate data. A
+          hypothetical stage with median disk spill 12 MiB and p95 90 MiB
+          qualifies on size if the other coverage conditions hold.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Locate spilling operators and
+          inspect partition sizes and executor working sets instead of
+          increasing memory blindly.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-21">
+        <div class="feature-heading">
+          <h3>21. Memory spill detection</h3>
+          <span class="feature-status">Runtime diagnostic</span>
+        </div>
+        <pre><code>result = transactions.groupBy(
+    &quot;customer_id&quot;, &quot;merchant_id&quot;
+).sum(&quot;amount&quot;)</code></pre>
+        <p>
+          The working set can exceed available memory. Sparko evaluates memory
+          spill separately from disk spill; their values describe different
+          representations and are not added.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Identify memory-intensive
+          aggregation or join stages and investigate task working-set sizes.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-22">
+        <div class="feature-heading">
+          <h3>22. Executor memory pressure</h3>
+          <span class="feature-status">Needs complete telemetry</span>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Representative executor interval; three qualifying consecutive
+              intervals are required.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Signal</th>
+                <th scope="col">Illustrative sample</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Heap utilization</th>
+                <td>91%</td>
+              </tr>
+              <tr>
+                <th scope="row">Storage utilization</th>
+                <td>84%</td>
+              </tr>
+              <tr>
+                <th scope="row">Available headroom</th>
+                <td>7%</td>
+              </tr>
+              <tr>
+                <th scope="row">GC interval ratio</th>
+                <td>14%</td>
+              </tr>
+              <tr>
+                <th scope="row">Spill</th>
+                <td>40 MiB</td>
+              </tr>
+              <tr>
+                <th scope="row">Task data size p95</th>
+                <td>90 MiB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The diagnostic also checks full coverage, contiguous intervals and
+          recovery thresholds. One spike or a stale window is insufficient.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Investigate storage competition
+          and task concurrency before allocating additional caches. No OOM
+          prevention guarantee.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-23">
+        <div class="feature-heading">
+          <h3>23. Garbage collection impact analysis</h3>
+          <span class="feature-status">Observational</span>
+        </div>
+        <p>
+          Compare three GC interval ratios before and after observed cache
+          creation. An increase in GC can coincide with cache population,
+          allocation bursts, shuffle or other concurrent events.
+        </p>
+        <figure class="feature-figure">
+          <svg
+            class="gc-plot"
+            viewBox="0 0 340 175"
+            role="img"
+            aria-label="Illustrative GC ratio: before cache creation 3, 4, 3 percent and after creation 14, 18, 17 percent"
+          >
+            <g class="lineage-edge">
+              <path d="M35 10V145H325 M35 15H325 M35 80H325" />
+              <path d="M180 10V145" stroke-dasharray="4 4" />
+            </g>
+            <g class="plot-label">
+              <text x="26" y="19">20%</text>
+              <text x="26" y="84">10%</text>
+              <text x="26" y="148">0%</text>
+              <text x="101" y="163">Before</text>
+              <text x="258" y="163">After</text>
+            </g>
+            <polyline
+              class="gc-line"
+              points="50,125.5 100,119 150,125.5 210,54 260,28 310,34.5"
+            />
+            <g class="gc-dot">
+              <circle cx="50" cy="125.5" r="4" />
+              <circle cx="100" cy="119" r="4" />
+              <circle cx="150" cy="125.5" r="4" />
+              <circle cx="210" cy="54" r="4" />
+              <circle cx="260" cy="28" r="4" />
+              <circle cx="310" cy="34.5" r="4" />
+            </g>
+          </svg>
+          <figcaption>
+            Illustrative association only, not evidence that caching caused GC.
+            Task GC sums can overlap; use representative executor counter
+            deltas.
+          </figcaption>
+        </figure>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Compare matched runs and
+          investigate a potential GC regression without assuming causation.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-24">
+        <div class="feature-heading">
+          <h3>24. All 14 runtime rules</h3>
+          <span class="feature-status">Runtime catalog</span>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Full diagnostic catalog. Cache and executor checks need separately
+              verified evidence.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Rule</th>
+                <th scope="col">Example</th>
+                <th scope="col">Developer benefit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Memory pressure</th>
+                <td>Sustained low headroom</td>
+                <td>Investigate contention</td>
+              </tr>
+              <tr>
+                <th scope="row">Cache eviction cycles</th>
+                <td>Cache repeatedly disappears and refills</td>
+                <td>Investigate thrashing</td>
+              </tr>
+              <tr>
+                <th scope="row">Disk spill</th>
+                <td>Large sort spills</td>
+                <td>Inspect spilling operators</td>
+              </tr>
+              <tr>
+                <th scope="row">Data skew</th>
+                <td>One task reads much more than peers</td>
+                <td>Review heavy keys</td>
+              </tr>
+              <tr>
+                <th scope="row">Oversized cache</th>
+                <td>Cache occupies 60% of budget</td>
+                <td>Review allocation</td>
+              </tr>
+              <tr>
+                <th scope="row">Recomputation hotspot</th>
+                <td>Verified DAG repeats</td>
+                <td>Share suitable work</td>
+              </tr>
+              <tr>
+                <th scope="row">Memory spill</th>
+                <td>Large aggregation working set</td>
+                <td>Inspect task working sets</td>
+              </tr>
+              <tr>
+                <th scope="row">Slow executor</th>
+                <td>Slow despite balanced input</td>
+                <td>Investigate CPU, I/O, contention</td>
+              </tr>
+              <tr>
+                <th scope="row">GC change</th>
+                <td>GC rises after cache creation</td>
+                <td>Compare matched runs</td>
+              </tr>
+              <tr>
+                <th scope="row">Excessive shuffle</th>
+                <td>Large sustained exchange</td>
+                <td>Review exchange keys</td>
+              </tr>
+              <tr>
+                <th scope="row">Abandoned cache</th>
+                <td>Resident, no recent consumer</td>
+                <td>Confirm cleanup boundary</td>
+              </tr>
+              <tr>
+                <th scope="row">Unused cache</th>
+                <td>Zero confirmed consumers</td>
+                <td>Check need</td>
+              </tr>
+              <tr>
+                <th scope="row">Partial cache</th>
+                <td>20 of 100 partitions resident</td>
+                <td>Review intended population</td>
+              </tr>
+              <tr>
+                <th scope="row">Single-use cache</th>
+                <td>One confirmed use</td>
+                <td>Compare fill cost</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Stage rules require complete successful winning tasks, with at least
+          eight partitions for distribution checks and no retry or speculative
+          ambiguity. Cache checks require complete lifecycle observations;
+          counts from jobs and fingerprints do not prove consumers.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Review a broader range of problems
+          with transparent thresholds and confidence limits.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-25">
+        <div class="feature-heading">
+          <h3>25. Diagnostic priority and alert cooldown</h3>
+          <span class="feature-status">Runtime diagnostic</span>
+        </div>
+        <figure class="feature-figure">
+          <div class="feature-bars">
+            <div>
+              <span>Memory pressure</span
+              ><progress
+                value="100"
+                max="100"
+                aria-label="Memory pressure: 100"
+              ></progress
+              ><strong>100</strong>
+            </div>
+            <div>
+              <span>Data skew</span
+              ><progress
+                value="85"
+                max="100"
+                aria-label="Data skew: 85"
+              ></progress
+              ><strong>85</strong>
+            </div>
+            <div>
+              <span>Excessive shuffle</span
+              ><progress
+                value="55"
+                max="100"
+                aria-label="Excessive shuffle: 55"
+              ></progress
+              ><strong>55</strong>
+            </div>
+            <div>
+              <span>Unused cache</span
+              ><progress
+                value="45"
+                max="100"
+                aria-label="Unused cache: 45"
+              ></progress
+              ><strong>45</strong>
+            </div>
+          </div>
+          <figcaption>
+            Illustrative ordering using actual default rule ranks; ranking is
+            triage, not causal impact or savings.
+          </figcaption>
+        </figure>
+        <p>
+          Sparko prioritizes the highest ranked finding. Repeated top alerts for
+          the same subject and rule are suppressed for five minutes; incomplete
+          windows withhold judgments.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Focus investigation on the
+          highest-priority signal without repeated alert noise.
+        </p>
+      </article>
+    </div>
+  </details>
+  <details class="feature-chapter" id="integration">
+    <summary>
+      <span
+        ><strong>Runtime integration and advanced inspection</strong
+        ><span class="chapter-description"
+          >Observe existing applications without changing their execution.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <article class="feature-item" id="feature-26">
+        <div class="feature-heading">
+          <h3>26. Lightweight PySpark tracking API</h3>
+          <span class="feature-status">Public API</span>
+        </div>
+        <pre><code>from sparko import Sparko
+
+with Sparko.enable(spark, mode=&quot;recommend&quot;,
+                   policy=&quot;balanced&quot;) as opt:
+    with opt.track(transactions, name=&quot;transactions&quot;,
+                   expected_uses=2) as df:
+        df.groupBy(&quot;region&quot;).count().show()
+        df.groupBy(&quot;segment&quot;).count().show()
+
+    print(opt.report().to_text())</code></pre>
+        <p>
+          Track entered, active and failed scopes; preserve the original frame,
+          session and user exceptions. The hint forecasts reuse, not actual
+          cache consumption. Ordinary scope tracking yields SKIP with missing
+          runtime evidence; no additional job or config change occurs.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Add explicit, lightweight
+          observations and lifecycle accounting without replacing a DataFrame.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-27">
+        <div class="feature-heading">
+          <h3>27. Optional live Spark listener</h3>
+          <span class="feature-status">Local Classic only</span>
+        </div>
+        <pre><code>from sparko.listener import Collector
+
+collector = Collector(spark.sparkContext)
+try:
+    collector.open(timeout_ms=5000)
+    collector.next_window(timeout_ms=5000)
+    with collector.action():
+        rows = df.collect()  # bounded example owned by caller
+    window = collector.next_window(timeout_ms=5000)
+    print(collector.report().to_text())
+finally:
+    collector.close(timeout_ms=5000)</code></pre>
+        <p>
+          The matching companion observes supported jobs, stages, task, shuffle,
+          executor, RDD and block events. Delivery is asynchronous; poll within
+          a defined deadline. An empty batch does not prove delivery
+          completeness. Buffers, retention, loss and freshness are bounded.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Inspect execution evidence closer
+          to the application. Qualified on local Classic 3.5.10, Scala 2.12.18,
+          JDK 17 and pinned Py4J; not verified for Glue/EMR/Databricks.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-28">
+        <div class="feature-heading">
+          <h3>28. Catalyst plan inspection and fingerprinting</h3>
+          <span class="feature-status">Local Classic only</span>
+        </div>
+        <pre><code>a = orders.filter(&quot;amount &gt; 100&quot;)
+b = orders.filter(&quot;amount &gt; 100&quot;)</code></pre>
+        <pre><code>from sparko.classic import ClassicPlanReader
+from sparko.patterns import PatternIndex, Occurrence
+
+reader = ClassicPlanReader(PatternIndex())
+reader.open(timeout_ms=1000)
+try:
+    observation = reader.observe(
+        a, timeout_ms=5000, occurrence=Occurrence(1, 0))
+    fingerprint = observation.fingerprint
+finally:
+    reader.close(timeout_ms=1000)</code></pre>
+        <p>
+          Compare supported initialized logical and physical plans, expressions,
+          lineage depth and initial/final adaptive shapes where available.
+          Unsupported expressions, UDFs or unavailable fields fail closed. The
+          reader does not invoke actions or initialize a plan.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Investigate structurally repeated
+          computation and matched histories. Fingerprints cannot guarantee
+          source freshness, reuse identity, lifetime or ownership.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-29">
+        <div class="feature-heading">
+          <h3>29. Cache materialization and residency</h3>
+          <span class="feature-status">Local Classic only</span>
+        </div>
+        <pre><code>from sparko.residency import inspect_cache
+
+df.cache()  # caller-owned cache
+try:
+    print(inspect_cache(df).fill)
+    df.count()
+    print(inspect_cache(df).fill)
+finally:
+    df.unpersist()</code></pre>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Bounded, non-atomic local Classic inspection; eviction label does
+              not prove cause.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">State</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">ABSENT</th>
+                <td>No observed registration</td>
+              </tr>
+              <tr>
+                <th scope="row">REGISTERED</th>
+                <td>Registration, not confirmed population</td>
+              </tr>
+              <tr>
+                <th scope="row">PARTIAL</th>
+                <td>Some partitions present</td>
+              </tr>
+              <tr>
+                <th scope="row">MATERIALIZED</th>
+                <td>All inspected partitions present</td>
+              </tr>
+              <tr>
+                <th scope="row">EVICTED</th>
+                <td>Previously observed residency disappeared</td>
+              </tr>
+              <tr>
+                <th scope="row">UNKNOWN</th>
+                <td>Insufficient evidence</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          A narrowly supported scan inspection can establish evidence of reuse
+          for one controlled, successful consumer interval.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Distinguish registering a
+          DataFrame from actually materializing its partitions.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-30">
+        <div class="feature-heading">
+          <h3>30. Cache lifecycle and concurrency planning</h3>
+          <span class="feature-status">Local accounting</span>
+        </div>
+        <p>
+          Two consumers may overlap. The managed scope accounts for nested
+          consumers, explicit asynchronous completion tickets, reservations,
+          expiry and idempotent cleanup. It defers local accounting closure
+          until outstanding tickets finish.
+        </p>
+        <figure class="feature-figure">
+          <svg
+            class="timeline-svg"
+            viewBox="0 0 340 135"
+            role="img"
+            aria-label="Consumer A starts first, consumer B overlaps and finishes later. Accounting stays open until B finishes."
+          >
+            <g class="plot-label">
+              <text x="40" y="28">Consumer A</text>
+              <text x="40" y="58">Consumer B</text>
+              <text x="40" y="88">Accounting</text>
+            </g>
+            <rect
+              class="timeline-a"
+              x="90"
+              y="12"
+              width="105"
+              height="22"
+              rx="5"
+            />
+            <rect
+              class="timeline-b"
+              x="145"
+              y="42"
+              width="110"
+              height="22"
+              rx="5"
+            />
+            <rect
+              class="timeline-hold"
+              x="90"
+              y="72"
+              width="165"
+              height="22"
+              rx="5"
+            />
+            <path class="lineage-edge" d="M255 6V108 M89 110H325" />
+            <text class="timeline-end" x="255" y="127">Drained</text>
+          </svg>
+          <figcaption>
+            Local accounting stays open until completion is confirmed. It does
+            not cancel jobs or establish permission to unpersist.
+          </figcaption>
+        </figure>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Evaluate shared-cache lifetimes
+          without assuming a cancellation request or scope exit means all Spark
+          consumers are finished.
+        </p>
+      </article>
+    </div>
+  </details>
+  <details class="feature-chapter" id="proving">
+    <summary>
+      <span
+        ><strong>Benchmarking and proving improvements</strong
+        ><span class="chapter-description"
+          >Measure results, compare matched runs and keep local records.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <article class="feature-item" id="feature-31">
+        <div class="feature-heading">
+          <h3>31. Built-in benchmarking CLI</h3>
+          <span class="feature-status">Trusted execution opt-in</span>
+        </div>
+        <pre><code>sparko benchmark job.py --repeat 3 --timeout 600
+
+# Only after reviewing the script, inputs and dependencies:
+sparko benchmark job.py --repeat 3 --timeout 600 --execute</code></pre>
+        <p>
+          Default: dry-run preview. Opt-in POSIX execution creates distinct
+          trial directories, records elapsed time including startup, captures
+          stdout/stderr, enforces limits and stops on first failure. The script
+          runs with your privileges and can incur costs or write elsewhere; this
+          is not a sandbox.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Avoid manually launching and
+          timing multiple trials, while keeping execution explicitly authorized.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-32">
+        <div class="feature-heading">
+          <h3>32. Before-and-after matched run comparison</h3>
+          <span class="feature-status">Offline CLI</span>
+        </div>
+        <pre><code>sparko diagnose baseline.log --context before.json \
+  --format json &gt; baseline.json
+sparko diagnose optimized.log --context after.json \
+  --format json &gt; optimized.json
+sparko compare baseline.json optimized.json</code></pre>
+        <figure class="feature-figure">
+          <div class="feature-bars">
+            <div>
+              <span>Baseline</span
+              ><progress
+                value="10"
+                max="10"
+                aria-label="Baseline: 10 min"
+              ></progress
+              ><strong>10 min</strong>
+            </div>
+            <div>
+              <span>Optimized</span
+              ><progress
+                value="6"
+                max="10"
+                aria-label="Optimized: 6 min"
+              ></progress
+              ><strong>6 min</strong>
+            </div>
+          </div>
+          <figcaption>
+            Hypothetical matched runs: 40% shorter runtime. Not measured Sparko
+            improvement.
+          </figcaption>
+        </figure>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Illustrative numbers.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Runtime</th>
+                <td>600 s</td>
+                <td>360 s</td>
+              </tr>
+              <tr>
+                <th scope="row">Shuffle</th>
+                <td>18 GB</td>
+                <td>12 GB</td>
+              </tr>
+              <tr>
+                <th scope="row">Disk spill</th>
+                <td>8 GB</td>
+                <td>3 GB</td>
+              </tr>
+              <tr>
+                <th scope="row">Failed tasks</th>
+                <td>0</td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          A context registry uses version ordinals for environment, inputs,
+          workload, warm state, resources and verified equivalent output.
+          Partial or incompatible runs are rejected. One pair is not causal
+          evidence.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Support PR reviews, optimization
+          tickets, regressions and performance evidence with comparable metrics.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-33">
+        <div class="feature-heading">
+          <h3>33. Infrastructure cost modeling</h3>
+          <span class="feature-status">Modeled</span>
+        </div>
+        <p>
+          Example: 10 workers billed at $0.50 per worker-hour. If the
+          provisioned horizon falls from 2 hours to 1.5 hours:
+        </p>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Hypothetical cost: $2.50 per run, or $2,500 per 1,000 equivalent
+              runs.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Worker-hours</th>
+                <td>20</td>
+                <td>15</td>
+              </tr>
+              <tr>
+                <th scope="row">Modeled cost</th>
+                <td>$10.00</td>
+                <td>$7.50</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Billing inputs include provisioned lifetimes, tariff, billing quantum
+          and fixed or elastic allocation. A shorter workload on an unchanged
+          fixed cluster does not automatically reduce charges. No price
+          discovery or shared-charge attribution.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Connect verified runtime changes
+          with an explicitly supplied cost model.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-34">
+        <div class="feature-heading">
+          <h3>34. Performance reports</h3>
+          <span class="feature-status">Offline CLI</span>
+        </div>
+        <pre><code>sparko diagnose application.log --report
+sparko diagnose application.log --report --format json
+sparko diagnose application.log --report --format html &gt; report.html</code></pre>
+        <p>
+          Reports distinguish measured, inferred, modeled and unavailable
+          values. HTML is standalone, escaped and network-free. JSON carries
+          versioned machine-readable fields.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Use text during development, JSON
+          for automation and HTML for performance reviews.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-35">
+        <div class="feature-heading">
+          <h3>35. Private local history</h3>
+          <span class="feature-status">Opt-in</span>
+        </div>
+        <pre><code>from sparko.history import History
+
+history = History(private_directory, project=project_label,
+                  max_records=64, retention_days=14)
+try:
+    history.open(timeout_ms=5000)
+    history.append(report, timeout_ms=5000)  # typed decision Report
+    recent = history.recent(limit=10, timeout_ms=5000)
+finally:
+    history.close(timeout_ms=5000)</code></pre>
+        <p>
+          Bounded normalized decisions and outcomes, retention, validated
+          export/import, checksums, atomic updates and explicit deletion.
+          Requires owner-only local POSIX storage. History is not automatic
+          capture, and hashing is not encryption.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Keep evidence across recurring
+          workloads without shipping source, raw plans, table names or reports
+          to a hosted service.
+        </p>
+      </article>
+    </div>
+  </details>
+  <details class="feature-chapter" id="intelligence">
+    <summary>
+      <span
+        ><strong>Advanced experimental intelligence</strong
+        ><span class="chapter-description"
+          >Evaluate future strategies offline, never on live caches.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <article class="feature-item" id="feature-36">
+        <div class="feature-heading">
+          <h3>36. Historical prediction engine</h3>
+          <span class="feature-status experimental"
+            >Experimental · offline</span
+          >
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Illustrative paired outcomes only; this is not enough training
+              data.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Trial</th>
+                <th scope="col">Stock</th>
+                <th scope="col">Cached</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1</th>
+                <td>120 s</td>
+                <td>80 s</td>
+              </tr>
+              <tr>
+                <th scope="row">2</th>
+                <td>140 s</td>
+                <td>92 s</td>
+              </tr>
+              <tr>
+                <th scope="row">3</th>
+                <td>125 s</td>
+                <td>85 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The shadow predictor compares the deterministic decision with numeric
+          pre-decision features and verified paired outcomes. Training requires
+          many more pairs across disjoint groups/time windows, calibrated
+          uncertainty and eligible matched conditions. The median baseline stays
+          offline; native training is separately reviewed.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Investigate recurring workload
+          decisions using historical evidence. No automatic history loading,
+          training or runtime policy changes.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-37">
+        <div class="feature-heading">
+          <h3>37. Adaptive strategy replay</h3>
+          <span class="feature-status experimental"
+            >Experimental · offline</span
+          >
+        </div>
+        <p>
+          Compare skip, approved memory and disk alternatives in an offline
+          replay using originally logged action probabilities, measured outcomes
+          and explicit constraints. Reward weighs time, task GC, spill and
+          occupancy; unsupported and uncertain actions abstain.
+        </p>
+        <p>
+          For example, replay a challenger on later anonymous contexts after
+          fitting on a completed training window. Use the deterministic baseline
+          when evidence lacks coverage. Missing logging probabilities cannot be
+          reconstructed.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Study whether an alternative
+          advisory policy is worth pursuing without experimenting on production
+          Spark workloads.
+        </p>
+      </article>
+    </div>
+  </details>
+  <details class="feature-chapter" id="safety">
+    <summary>
+      <span
+        ><strong>Safety and usability</strong
+        ><span class="chapter-description"
+          >Know what Sparko can prove and what it refuses to do.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <article class="feature-item" id="feature-38">
+        <div class="feature-heading">
+          <h3>38. Fail-safe decision making</h3>
+          <span class="feature-status">Read-only defaults</span>
+        </div>
+        <div class="feature-table">
+          <table>
+            <caption>
+              Explicit safety boundaries.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Situation</th>
+                <th scope="col">Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Missing runtime evidence</th>
+                <td>SKIP</td>
+              </tr>
+              <tr>
+                <th scope="row">Unknown cache ownership</th>
+                <td>SKIP</td>
+              </tr>
+              <tr>
+                <th scope="row">Insufficient capacity</th>
+                <td>SKIP</td>
+              </tr>
+              <tr>
+                <th scope="row">Unsupported plan</th>
+                <td>Withhold evidence</td>
+              </tr>
+              <tr>
+                <th scope="row">Incomplete event log</th>
+                <td>Partial report</td>
+              </tr>
+              <tr>
+                <th scope="row">Stale telemetry</th>
+                <td>Withhold affected advice</td>
+              </tr>
+              <tr>
+                <th scope="row">Unsupported listener</th>
+                <td>Refuse attachment</td>
+              </tr>
+              <tr>
+                <th scope="row">Cache mutation requested</th>
+                <td>Refuse mutation</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Avoid treating missing data as
+          zero or a recommendation as authorization to change production
+          storage.
+        </p>
+      </article>
+      <article class="feature-item" id="feature-39">
+        <div class="feature-heading">
+          <h3>39. Local-first privacy and minimal dependencies</h3>
+          <span class="feature-status">Core package</span>
+        </div>
+        <p>
+          Core offline analysis has no mandatory runtime dependencies, no
+          account, no API key, no LLM, and no required hosted service. Static
+          analysis reads source without importing it. Optional JVM integrations
+          stay separate. The tool never automatically sends telemetry.
+        </p>
+        <pre><code>sparko demo
+sparko analyze job.py
+sparko diagnose approved-local-log.jsonl</code></pre>
+        <p>
+          Real logs can contain confidential data; retain them and reports
+          privately. Use only approved artifacts and reviewed trusted scripts.
+        </p>
+        <p class="benefit">
+          <strong>Developer benefit:</strong> Analyze PySpark on a laptop
+          without Java or Spark; keep investigation within organizational data
+          boundaries.
+        </p>
+      </article>
+    </div>
+  </details>
+  <article class="feature-workflow" id="glue-example">
+    <h3>Real-world example: AWS Glue, PySpark and Iceberg</h3>
+    <p>
+      Imagine an ETL job reading transactions and customer tables, joining them
+      and writing two independent summaries. The cache has no visible cleanup,
+      the final count does additional work, the join may be skewed, and storage
+      can compete with aggregation memory. None of those assumptions establish
+      measured impact.
+    </p>
+    <div class="feature-pair">
+      <div>
+        <h4>Original pipeline</h4>
+        <pre><code>transactions = spark.read.table(&quot;iceberg.transactions&quot;)
+customers = spark.read.table(&quot;iceberg.customers&quot;)
+enriched = transactions.join(customers, &quot;customer_id&quot;)
+enriched.cache()
+
+summary = enriched.groupBy(&quot;region&quot;).sum(&quot;amount&quot;)
+summary.write.mode(&quot;overwrite&quot;).saveAsTable(
+    &quot;iceberg.regional_summary&quot;)
+
+segments = enriched.groupBy(&quot;segment&quot;).count()
+segments.write.mode(&quot;overwrite&quot;).saveAsTable(
+    &quot;iceberg.segment_summary&quot;)
+
+print(enriched.count())</code></pre>
+      </div>
+      <div>
+        <h4>Manual improvement to evaluate</h4>
+        <pre><code>from pyspark import StorageLevel
+
+transactions = spark.read.table(&quot;iceberg.transactions&quot;)
+customers = spark.read.table(&quot;iceberg.customers&quot;)
+enriched = transactions.join(customers, &quot;customer_id&quot;)
+
+# Only when runtime evidence supports persistence.
+enriched.persist(StorageLevel.MEMORY_AND_DISK)
+try:
+    enriched.groupBy(&quot;region&quot;).sum(&quot;amount&quot;) \
+        .write.mode(&quot;overwrite&quot;).saveAsTable(
+            &quot;iceberg.regional_summary&quot;)
+    enriched.groupBy(&quot;segment&quot;).count() \
+        .write.mode(&quot;overwrite&quot;).saveAsTable(
+            &quot;iceberg.segment_summary&quot;)
+finally:
+    enriched.unpersist()</code></pre>
+      </div>
+    </div>
+    <p>
+      Preserve the final count if required for business logic or validation;
+      remove it only when confirmed unnecessary. Verify equivalent outputs,
+      schemas, inputs, resources and warm state before making a performance
+      claim.
+    </p>
+    <figure class="feature-figure">
+      <ol class="feature-flow">
+        <li>
+          <strong>Analyze before deployment</strong
+          ><span>sparko analyze glue_job.py</span>
+        </li>
+        <li>
+          <strong>Model the candidate</strong
+          ><span>sparko analyze glue_job.py --hints scenario.json</span>
+        </li>
+        <li>
+          <strong>Diagnose approved logs</strong
+          ><span>sparko diagnose glue-event-log --rules</span>
+        </li>
+        <li>
+          <strong>Verify manual changes</strong
+          ><span>sparko compare baseline.json optimized.json</span>
+        </li>
+      </ol>
+      <figcaption>
+        Offline workflow with supported-format approved log copies. Managed
+        runtime and live Glue listener compatibility remain unverified.
+      </figcaption>
+    </figure>
+    <p class="feature-note">
+      Why adopt Sparko? Discover performance concerns earlier, understand the
+      evidence behind them, and prove whether a manual change helped. It
+      combines PySpark-specific source diagnostics, accessible Spark event-log
+      analysis and quantitative cache advice. Actual performance gains depend on
+      the workload, not the tool alone.
+    </p>
+    <a class="feature-cta" href="#start">Run your first offline report ↑</a>
+  </article>
+  <details class="feature-chapter" id="usefulness">
+    <summary>
+      <span
+        ><strong>Developer usefulness assessment</strong
+        ><span class="chapter-description"
+          >Subjective product assessment, not user ratings or measured
+          results.</span
+        ></span
+      >
+    </summary>
+    <div class="chapter-content">
+      <p>
+        These editorial estimates reflect possible developer usefulness, not
+        independent reviews, production qualification, performance measurements
+        or a guarantee of benefit.
+      </p>
+      <figure class="feature-figure">
+        <div class="feature-bars">
+          <div>
+            <span>Static PySpark performance analysis</span
+            ><progress
+              value="9.5"
+              max="10"
+              aria-label="Static PySpark performance analysis: 9.5 out of 10"
+            ></progress
+            ><strong>9.5/10</strong>
+          </div>
+          <div>
+            <span>Unnecessary recomputation detection</span
+            ><progress
+              value="9.5"
+              max="10"
+              aria-label="Unnecessary recomputation detection: 9.5 out of 10"
+            ></progress
+            ><strong>9.5/10</strong>
+          </div>
+          <div>
+            <span>VS Code and PyCharm integration</span
+            ><progress
+              value="9.4"
+              max="10"
+              aria-label="VS Code and PyCharm integration: 9.4 out of 10"
+            ></progress
+            ><strong>9.4/10</strong>
+          </div>
+          <div>
+            <span>Event-log diagnosis</span
+            ><progress
+              value="9.3"
+              max="10"
+              aria-label="Event-log diagnosis: 9.3 out of 10"
+            ></progress
+            ><strong>9.3/10</strong>
+          </div>
+          <div>
+            <span>Matched-run comparison</span
+            ><progress
+              value="9.2"
+              max="10"
+              aria-label="Matched-run comparison: 9.2 out of 10"
+            ></progress
+            ><strong>9.2/10</strong>
+          </div>
+          <div>
+            <span>Cache ROI modeling</span
+            ><progress
+              value="9.2"
+              max="10"
+              aria-label="Cache ROI modeling: 9.2 out of 10"
+            ></progress
+            ><strong>9.2/10</strong>
+          </div>
+          <div>
+            <span>Cache budget planning</span
+            ><progress
+              value="8.8"
+              max="10"
+              aria-label="Cache budget planning: 8.8 out of 10"
+            ></progress
+            ><strong>8.8/10</strong>
+          </div>
+          <div>
+            <span>DataFrame lineage visualization</span
+            ><progress
+              value="8.7"
+              max="10"
+              aria-label="DataFrame lineage visualization: 8.7 out of 10"
+            ></progress
+            ><strong>8.7/10</strong>
+          </div>
+          <div>
+            <span>Safe advisory decisions</span
+            ><progress
+              value="8.7"
+              max="10"
+              aria-label="Safe advisory decisions: 8.7 out of 10"
+            ></progress
+            ><strong>8.7/10</strong>
+          </div>
+          <div>
+            <span>Live telemetry</span
+            ><progress
+              value="8.5"
+              max="10"
+              aria-label="Live telemetry: 8.5 out of 10"
+            ></progress
+            ><strong>8.5/10</strong>
+          </div>
+          <div>
+            <span>Plan fingerprinting</span
+            ><progress
+              value="8.5"
+              max="10"
+              aria-label="Plan fingerprinting: 8.5 out of 10"
+            ></progress
+            ><strong>8.5/10</strong>
+          </div>
+          <div>
+            <span>Benchmarking CLI</span
+            ><progress
+              value="8.3"
+              max="10"
+              aria-label="Benchmarking CLI: 8.3 out of 10"
+            ></progress
+            ><strong>8.3/10</strong>
+          </div>
+          <div>
+            <span>Historical prediction experiments</span
+            ><progress
+              value="7.5"
+              max="10"
+              aria-label="Historical prediction experiments: 7.5 out of 10"
+            ></progress
+            ><strong>7.5/10</strong>
+          </div>
+        </div>
+        <figcaption>Subjective usefulness estimates by feature.</figcaption>
+      </figure>
+      <div class="feature-metrics">
+        <div>
+          <span>Overall usefulness potential</span><strong>9.2/10</strong>
+        </div>
+        <div><span>Development experience</span><strong>9.4/10</strong></div>
+        <div><span>Performance investigation</span><strong>9.3/10</strong></div>
+        <div><span>Safety-oriented design</span><strong>9.2/10</strong></div>
+        <div>
+          <span>Enterprise usefulness potential</span><strong>9.0/10</strong>
+        </div>
+        <div><span>Offline adoption ease</span><strong>9.5/10</strong></div>
+      </div>
+      <p>
+        Automatic optimization: limited; mutation stays disabled. Validate
+        production benefits on your own workload.
+      </p>
+    </div>
+  </details>
+</section>

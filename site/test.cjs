@@ -152,6 +152,38 @@ async function test(browser, file) {
         .screenshot({ path: evidence + "calculator.png" });
       await page.locator("#bench").screenshot({ path: evidence + "bench.png" });
     }
+    const featureGuide = page.locator("#features");
+    assert.equal(await featureGuide.locator(".feature-item").count(), 39);
+    assert.equal(await featureGuide.locator(".feature-chapter").count(), 8);
+    assert.match(await featureGuide.textContent(), /SPK001/);
+    assert.match(await featureGuide.textContent(), /22,580 bytes/);
+    assert.match(
+      await featureGuide.textContent(),
+      /Automatic optimization: limited/,
+    );
+    const chapters = featureGuide.locator(".feature-chapter");
+    for (const chapter of await chapters.all()) {
+      if ((await chapter.getAttribute("open")) === null)
+        await chapter.locator("summary").click();
+      assert(await chapter.locator(".chapter-content").isVisible());
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    await audit();
+    if (file) {
+      await featureGuide
+        .locator(".feature-intro")
+        .screenshot({ path: evidence + "features-" + width + ".png" });
+      await featureGuide
+        .locator("#feature-18")
+        .screenshot({ path: evidence + "skew-" + width + ".png" });
+    }
+    for (const chapter of (await chapters.all()).slice(1)) {
+      await chapter.locator("summary").click();
+    }
     const guide = page.locator("#rules summary").first();
     await guide.focus();
     await key("Enter");

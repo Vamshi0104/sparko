@@ -6,7 +6,7 @@ python scripts/walkthrough.py --classic
 ruff format --check site
 ruff check site
 MYPYPATH=tests:src mypy site/build.py
-target/format/node_modules/.bin/prettier --check site/{index.html,style.css,advisor.js,test.cjs}
+target/format/node_modules/.bin/prettier --check site/{index.html,features.html,style.css,advisor.js,test.cjs}
 PYTHONPATH=tests:src python site/build.py
 python -m venv target/site-cli
 version=$(python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')

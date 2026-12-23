@@ -78,6 +78,7 @@ for key, label in labels.items():
     )
 readme = Path("README.md").read_text()
 page = (source / "index.html").read_text().replace("@inputs@", fields)
+page = page.replace("@features@", (source / "features.html").read_text())
 symbol = re.sub(r' fill="#[0-9a-f]+"', "", icon.split(">", 1)[1].split("</svg>")[0])
 stack = (source / "stack.svg").read_text().replace("@mark@", symbol)
 page = page.replace("@stack@", stack).replace("@version@", escape(version))

@@ -7,6 +7,10 @@ Open `target/site/index.html` offline or run
 and visit http://127.0.0.1:8000/. Stop with Ctrl+C. Only serve a clean output
 directory. Never serve the checkout. The page needs no account, server or CDN.
 
+## Developer feature guide
+
+The full developer walkthrough lives in `site/features.html` and is injected into the built home page. It contains 39 feature examples, runtime rules, graphs, and a Glue/Iceberg workflow. Numerical scenarios are illustrative unless explicitly identified as the bundled demo. The existing interactive calculator is linked from the guide.
+
 ## Verification and exports
 
 Use the local Classic 3.5.10 development environment with JDK 17, Node 23,
