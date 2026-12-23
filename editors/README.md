@@ -1,6 +1,6 @@
 # Local editor tooling
 
-From the repository root, use the core development environment with Python 3.11 and Node 22+ and run `bash scripts/check.sh --editor`. For editor checks alone run `bash editors/check.sh`. The build uses only Python's standard library and a fixed file list. It stages the server with copies of the required core modules under target/vscode18/extension and creates dist/sparko-0.1.0-beta.2.vsix twice to check reproducibility. Rebuild after changing the core analyzer or report schema.
+From the repository root, use the core development environment with Python 3.11 and Node 22+ and run `bash scripts/check.sh --editor`. For editor checks alone run `bash editors/check.sh`. The build uses only Python's standard library and a fixed file list. It stages the server with copies of the required core modules under target/vscode18/extension and creates dist/sparko-0.1.0.vsix twice to check reproducibility. Rebuild after changing the core analyzer or report schema.
 
 On macOS with desktop VS Code in Applications, run `bash editors/host.sh` after building. It installs only into temporary profiles, launches a development test window with trust disabled for a synthetic folder, then launches a separate normal window with trust enabled and a test observer. No existing profile is required. See the [extension guide](vscode/README.md) for use and removal.
 
