@@ -4,9 +4,9 @@
   aria-labelledby="features-title"
 >
   <div class="feature-intro">
-    <p class="tag">Developer guide</p>
+    <p class="tag">Developer guide · 39 features</p>
     <h2 id="features-title">
-      Why use Sparko?<br />39 features, explained with PySpark examples.
+      Write better PySpark.<br />Prove it with evidence.
     </h2>
     <p>
       Find performance issues as you write code, diagnose real Spark execution,
@@ -43,6 +43,12 @@
       submit Spark work.
     </figcaption>
   </figure>
+  <div class="feature-guide-heading" id="feature-index">
+    <h3>Explore the features</h3>
+    <p>
+      Choose a chapter to see examples, diagnostics and practical improvements.
+    </p>
+  </div>
   <div class="feature-toc" aria-label="Feature guide chapters">
     <a href="#writing">Writing PySpark <span>1–9</span></a
     ><a href="#cache-advice">Cache recommendations <span>10–16</span></a
@@ -52,6 +58,11 @@
     ><a href="#intelligence">Experimental intelligence <span>36–37</span></a
     ><a href="#safety">Safety and privacy <span>38–39</span></a
     ><a href="#glue-example">End-to-end Glue example <span>Workflow</span></a>
+    <a href="#usefulness">Usefulness assessment <span>Editorial</span></a>
+  </div>
+  <div class="chapter-controls" hidden>
+    <button type="button" id="expand-features">Expand all chapters</button
+    ><button type="button" id="collapse-features">Collapse all chapters</button>
   </div>
   <details class="feature-chapter" id="writing" open>
     <summary>
@@ -98,33 +109,57 @@ finally:
         <pre><code>sparko analyze job.py
 # SPK001: Repeated action paths through an
 # uncached transformation.</code></pre>
-        <figure class="feature-figure">
-          <div class="feature-pair">
+        <figure class="feature-figure computation-figure">
+          <div class="figure-heading">
             <div>
-              <h4>Without suitable caching</h4>
-              <div class="branch-diagram">
-                <div>
-                  <span>Read</span><span class="diagram-risk">Join</span
-                  ><span>Region</span>
+              <h4>One join, two consumers</h4>
+              <p>Potential execution paths across separate actions</p>
+            </div>
+            <span class="chart-tag">Illustrative</span>
+          </div>
+          <div class="comparison-diagram">
+            <div class="diagram-card repeat-card">
+              <div class="diagram-card-title">
+                <strong>Without caching</strong><span>Potentially 2 joins</span>
+              </div>
+              <div class="diagram-branches">
+                <div class="diagram-lane">
+                  <span class="diagram-node">Read data</span
+                  ><span class="diagram-arrow" aria-hidden="true">↓</span
+                  ><span class="diagram-node node-costly">Join</span
+                  ><span class="diagram-arrow" aria-hidden="true">↓</span
+                  ><span class="diagram-node">Region</span>
                 </div>
-                <div>
-                  <span>Read</span><span class="diagram-risk">Join</span
-                  ><span>Segment</span>
+                <div class="diagram-lane">
+                  <span class="diagram-node">Read data</span
+                  ><span class="diagram-arrow" aria-hidden="true">↓</span
+                  ><span class="diagram-node node-costly">Join</span
+                  ><span class="diagram-arrow" aria-hidden="true">↓</span
+                  ><span class="diagram-node">Segment</span>
                 </div>
               </div>
             </div>
-            <div>
-              <h4>With suitable caching</h4>
-              <div class="shared-diagram">
-                <span>Read → Join</span
-                ><span class="diagram-good">Cached result</span>
-                <div><span>Region</span><span>Segment</span></div>
+            <div class="diagram-card reuse-card">
+              <div class="diagram-card-title">
+                <strong>With suitable caching</strong
+                ><span>Reuse joined result</span>
+              </div>
+              <div class="diagram-node diagram-center">Read data + Join</div>
+              <span class="diagram-arrow" aria-hidden="true">↓</span>
+              <div class="diagram-node node-good diagram-center">
+                Cached result
+              </div>
+              <div class="diagram-split" aria-hidden="true"></div>
+              <div class="diagram-branches">
+                <span class="diagram-node">Region</span
+                ><span class="diagram-node">Segment</span>
               </div>
             </div>
           </div>
           <figcaption>
-            Potential repeated computation compared with suitable, populated
-            cache reuse. Spark may optimize some work independently.
+            Suitable persistence may avoid redundant upstream work, but the
+            developer must verify cache population, reuse and costs. Spark can
+            optimize some work independently.
           </figcaption>
         </figure>
         <p class="benefit">
@@ -156,7 +191,7 @@ df.unpersist()</code></pre>
 df.write.parquet(&quot;output&quot;)</code></pre>
           </div>
         </div>
-        <p>
+        <p class="feature-finding">
           <strong>Finding:</strong> One visible action on a cached result.
           Verify downstream consumers before removing the registration.
         </p>
@@ -181,7 +216,7 @@ df.cache()</code></pre>
             <pre><code>df = spark.read.parquet(&quot;orders&quot;).filter(&quot;amount &gt; 100&quot;)</code></pre>
           </div>
         </div>
-        <p>
+        <p class="feature-finding">
           <strong>Finding:</strong> No visible action before release or scope
           end. A registration is lazy and does not necessarily mean data has
           occupied executor memory.
@@ -216,7 +251,7 @@ finally:
     df.unpersist()</code></pre>
           </div>
         </div>
-        <p>
+        <p class="feature-finding">
           <strong>Finding:</strong> Cache has no visible release in this scope.
           Confirm ownership and all consumers before releasing.
         </p>
@@ -248,7 +283,7 @@ joined.count()
 joined.show()</code></pre>
           </div>
         </div>
-        <p>
+        <p class="feature-finding">
           <strong>Finding:</strong> Repeated expensive transformation on the
           same input. Check plan equivalence and share work when appropriate.
         </p>
@@ -276,47 +311,54 @@ segments.show()</code></pre>
           aggregations, actions, loops and conditional paths. A grouped count is
           lazy, unlike a DataFrame count action.
         </p>
-        <figure class="feature-figure">
-          <svg
-            class="lineage-svg"
-            viewBox="0 0 340 244"
-            role="img"
-            aria-label="Orders and customers feed a join; joined result feeds regional and segment aggregations and actions."
-          >
-            <g class="lineage-node">
-              <rect x="15" y="5" width="140" height="32" rx="6" />
-              <rect x="185" y="5" width="140" height="32" rx="6" />
-              <rect x="15" y="54" width="140" height="32" rx="6" />
-              <rect x="15" y="173" width="140" height="32" rx="6" />
-              <rect x="185" y="173" width="140" height="32" rx="6" />
-            </g>
-            <g class="lineage-edge">
-              <path
-                d="M85 37V54 M85 86V99H170V112 M255 37V99H170 M170 151V162H85V173 M170 162H255V173 M85 205V220 M255 205V220"
-              />
-            </g>
-            <rect
-              class="lineage-focus"
-              x="100"
-              y="112"
-              width="140"
-              height="39"
-              rx="7"
-            />
-            <g class="lineage-label">
-              <text x="85" y="25">orders</text>
-              <text x="255" y="25">customers</text>
-              <text x="85" y="74">filtered</text>
-              <text x="170" y="128">joined</text>
-              <text x="170" y="142" class="lineage-small">
-                Potential reuse point
-              </text>
-              <text x="85" y="193">regional</text>
-              <text x="255" y="193">segments</text>
-              <text x="85" y="235">show()</text>
-              <text x="255" y="235">show()</text>
-            </g>
-          </svg>
+        <figure class="feature-figure lineage-figure">
+          <div class="figure-heading">
+            <div>
+              <h4>DataFrame dependency graph</h4>
+              <p>Trace two outputs back to their shared ancestor.</p>
+            </div>
+            <span class="chart-tag">Illustrative</span>
+          </div>
+          <div class="lineage-diagram">
+            <div class="lineage-inputs">
+              <div class="diagram-lane">
+                <div class="diagram-node">
+                  <code>orders</code><small>Parquet input</small>
+                </div>
+                <span class="diagram-arrow" aria-hidden="true">↓</span>
+                <div class="diagram-node">
+                  <code>filtered</code><small>Filter completed orders</small>
+                </div>
+              </div>
+              <div class="diagram-lane">
+                <div class="diagram-node">
+                  <code>customers</code><small>Parquet input</small>
+                </div>
+              </div>
+            </div>
+            <div class="diagram-merge" aria-hidden="true"></div>
+            <div class="diagram-node node-good diagram-center">
+              <code>joined</code
+              ><small>Join on customer_id · Potential reuse point</small>
+            </div>
+            <div class="diagram-split" aria-hidden="true"></div>
+            <div class="diagram-branches">
+              <div class="diagram-lane">
+                <div class="diagram-node">
+                  <code>regional</code><small>Group by region</small>
+                </div>
+                <span class="diagram-arrow" aria-hidden="true">↓</span>
+                <div class="diagram-node node-action"><code>show()</code></div>
+              </div>
+              <div class="diagram-lane">
+                <div class="diagram-node">
+                  <code>segments</code><small>Group by segment</small>
+                </div>
+                <span class="diagram-arrow" aria-hidden="true">↓</span>
+                <div class="diagram-node node-action"><code>show()</code></div>
+              </div>
+            </div>
+          </div>
           <figcaption>
             Illustrative static dependency graph. The editor shows recognized
             relationships; dynamic calls can hide lineage.
@@ -398,6 +440,7 @@ df.show()</code></pre>
           explicit; avoid disabling all analysis or silently changing execution.
         </p>
       </article>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
   <details class="feature-chapter" id="cache-advice">
@@ -422,7 +465,21 @@ df.show()</code></pre>
         </p>
         <pre><code>4 × (42 s − 12 s) − (14 s + 3 s + 2 s + 5 s)
 = 96 s modeled net savings</code></pre>
-        <figure class="feature-figure">
+        <figure class="feature-figure comparison-chart">
+          <div class="figure-heading">
+            <div>
+              <h4>Estimated future execution cost</h4>
+              <p>Lower is better · seconds</p>
+            </div>
+            <span class="chart-tag">Modeled</span>
+          </div>
+          <div class="chart-callout">
+            <strong>96 s</strong
+            ><span
+              >potential net savings · 57.1% of modeled future
+              recomputation</span
+            >
+          </div>
           <div class="feature-bars">
             <div>
               <span>Recompute</span
@@ -442,6 +499,9 @@ df.show()</code></pre>
               ></progress
               ><strong>72 s</strong>
             </div>
+          </div>
+          <div class="feature-scale" aria-hidden="true">
+            <span>0 s</span><span>168 s</span>
           </div>
           <figcaption>
             One synthetic candidate, not whole-job savings. The interactive
@@ -469,9 +529,14 @@ df.show()</code></pre>
           8 seconds and incremental cache costs total 30 seconds, each
           subsequent read saves 12 seconds before fixed cost.
         </p>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-1"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-1">
               Three additional reads are needed for positive benefit.
             </caption>
             <thead>
@@ -535,9 +600,14 @@ df.show()</code></pre>
           <h3>13. CACHE, SKIP and EVICT advice</h3>
           <span class="feature-status">Advisory only</span>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-2"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-2">
               Illustrative scenarios; qualifying evidence is required.
             </caption>
             <thead>
@@ -591,9 +661,14 @@ df.show()</code></pre>
           <h3>14. Memory-aware cache budget planning</h3>
           <span class="feature-status">Planning only</span>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-3"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-3">
               Example: 4 GB usable cache budget, feasible placement.
             </caption>
             <thead>
@@ -622,7 +697,18 @@ df.show()</code></pre>
             </tbody>
           </table>
         </div>
-        <figure class="feature-figure">
+        <figure class="feature-figure budget-figure">
+          <div class="figure-heading">
+            <div>
+              <h4>Cache allocation</h4>
+              <p>4 GB usable budget · illustrative feasible placement</p>
+            </div>
+            <span class="chart-tag">Modeled</span>
+          </div>
+          <div class="chart-callout">
+            <strong>3 / 4 GB</strong
+            ><span>planned reservation · 1 GB remaining</span>
+          </div>
           <div
             class="budget-strip"
             role="img"
@@ -631,9 +717,18 @@ df.show()</code></pre>
             <span>1 GB</span><span>2 GB</span><span>1 GB</span>
           </div>
           <ul class="budget-legend">
-            <li>Product enrichment · 70 s</li>
-            <li>Customer enrichment · 100 s</li>
-            <li>Remaining capacity</li>
+            <li>
+              <span class="budget-key product-key"></span>Product enrichment
+              <strong>1 GB · 70 s</strong>
+            </li>
+            <li>
+              <span class="budget-key customer-key"></span>Customer enrichment
+              <strong>2 GB · 100 s</strong>
+            </li>
+            <li>
+              <span class="budget-key remaining-key"></span>Remaining capacity
+              <strong>1 GB</strong>
+            </li>
           </ul>
           <figcaption>
             Transaction aggregation does not fit. The planner ranks conservative
@@ -657,9 +752,14 @@ df.show()</code></pre>
           <h3>15. Storage-level evaluation</h3>
           <span class="feature-status">Advisory only</span>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-4"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-4">
               Evaluate each exact level with its own costs and footprint.
             </caption>
             <thead>
@@ -707,9 +807,14 @@ df.show()</code></pre>
           <h3>16. Conservative, balanced and aggressive policies</h3>
           <span class="feature-status">Advisory only</span>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-5"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-5">
               Default scorer profiles; reaching a pressure, GC or spill limit
               vetoes a change.
             </caption>
@@ -759,6 +864,7 @@ with Sparko.enable(spark, mode=&quot;recommend&quot;,
           experiments.
         </p>
       </article>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
   <details class="feature-chapter" id="runtime-diagnostics">
@@ -790,9 +896,14 @@ sparko demo</code></pre>
           <div><span>Successful tasks</span><strong>4</strong></div>
           <div><span>Task retries</span><strong>0</strong></div>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-6"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-6">
               Bundled sanitized synthetic demo — actual recorded metrics.
             </caption>
             <thead>
@@ -847,7 +958,18 @@ sparko demo</code></pre>
           process much less. The rule tests actual input and shuffle read size
           distributions, not duration alone.
         </p>
-        <figure class="feature-figure">
+        <figure class="feature-figure skew-chart">
+          <div class="figure-heading">
+            <div>
+              <h4>Input and shuffle read by task</h4>
+              <p>Data processed · MiB · same linear scale</p>
+            </div>
+            <span class="chart-tag">Illustrative</span>
+          </div>
+          <div class="chart-callout alert-callout">
+            <strong>900 MiB</strong
+            ><span>Task 8 · 17.5× the median (51.5 MiB)</span>
+          </div>
           <div class="feature-bars">
             <div>
               <span>Task 1</span
@@ -922,6 +1044,9 @@ sparko demo</code></pre>
               ><strong>900 MiB</strong>
             </div>
           </div>
+          <div class="feature-scale" aria-hidden="true">
+            <span>0 MiB</span><span>900 MiB</span>
+          </div>
           <figcaption>
             Illustrative skewed stage: one task processes 900 MiB, versus about
             50 MiB for peers. The actual rule needs complete successful task
@@ -992,9 +1117,14 @@ result = df.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre
           <h3>22. Executor memory pressure</h3>
           <span class="feature-status">Needs complete telemetry</span>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-7"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-7">
               Representative executor interval; three qualifying consecutive
               intervals are required.
             </caption>
@@ -1052,35 +1182,58 @@ result = df.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre
           creation. An increase in GC can coincide with cache population,
           allocation bursts, shuffle or other concurrent events.
         </p>
-        <figure class="feature-figure">
+        <figure class="feature-figure gc-figure">
+          <div class="figure-heading">
+            <div>
+              <h4>GC ratio around cache creation</h4>
+              <p>Executor interval GC ratio · percent</p>
+            </div>
+            <span class="chart-tag">Illustrative</span>
+          </div>
+          <div class="gc-range">
+            <div><span>Before</span><strong>3–4%</strong></div>
+            <div><span>After</span><strong>14–18%</strong></div>
+          </div>
           <svg
             class="gc-plot"
-            viewBox="0 0 340 175"
+            viewBox="0 0 360 204"
             role="img"
-            aria-label="Illustrative GC ratio: before cache creation 3, 4, 3 percent and after creation 14, 18, 17 percent"
+            aria-label="GC ratios before creation: 3, 4, 3 percent; after creation: 14, 18, 17 percent."
           >
-            <g class="lineage-edge">
-              <path d="M35 10V145H325 M35 15H325 M35 80H325" />
-              <path d="M180 10V145" stroke-dasharray="4 4" />
+            <g class="plot-grid">
+              <path d="M43 24H338 M43 92H338 M43 160H338" />
+              <path d="M43 24V160H338" />
+            </g>
+            <path class="plot-boundary" d="M190 24V160" />
+            <g class="plot-tick">
+              <text x="35" y="28">20%</text>
+              <text x="35" y="96">10%</text>
+              <text x="35" y="164">0%</text>
             </g>
             <g class="plot-label">
-              <text x="26" y="19">20%</text>
-              <text x="26" y="84">10%</text>
-              <text x="26" y="148">0%</text>
-              <text x="101" y="163">Before</text>
-              <text x="258" y="163">After</text>
+              <text x="112" y="191">Before</text>
+              <text x="268" y="191">After</text>
+              <text x="190" y="15" class="plot-event">Cache created</text>
             </g>
             <polyline
               class="gc-line"
-              points="50,125.5 100,119 150,125.5 210,54 260,28 310,34.5"
+              points="59,139.6 112,132.8 165,139.6 215,64.8 268,37.6 321,44.4"
             />
             <g class="gc-dot">
-              <circle cx="50" cy="125.5" r="4" />
-              <circle cx="100" cy="119" r="4" />
-              <circle cx="150" cy="125.5" r="4" />
-              <circle cx="210" cy="54" r="4" />
-              <circle cx="260" cy="28" r="4" />
-              <circle cx="310" cy="34.5" r="4" />
+              <circle cx="59" cy="139.6" r="3.8" />
+              <circle cx="112" cy="132.8" r="3.8" />
+              <circle cx="165" cy="139.6" r="3.8" />
+              <circle cx="215" cy="64.8" r="3.8" />
+              <circle cx="268" cy="37.6" r="3.8" />
+              <circle cx="321" cy="44.4" r="3.8" />
+            </g>
+            <g class="plot-value">
+              <text x="59" y="130">3%</text>
+              <text x="112" y="123">4%</text>
+              <text x="165" y="130">3%</text>
+              <text x="215" y="55">14%</text>
+              <text x="268" y="28">18%</text>
+              <text x="321" y="34">17%</text>
             </g>
           </svg>
           <figcaption>
@@ -1099,9 +1252,14 @@ result = df.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre
           <h3>24. All 14 runtime rules</h3>
           <span class="feature-status">Runtime catalog</span>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-8"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-8">
               Full diagnostic catalog. Cache and executor checks need separately
               verified evidence.
             </caption>
@@ -1202,7 +1360,15 @@ result = df.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre
           <h3>25. Diagnostic priority and alert cooldown</h3>
           <span class="feature-status">Runtime diagnostic</span>
         </div>
-        <figure class="feature-figure">
+        <figure class="feature-figure priority-chart">
+          <div class="figure-heading">
+            <div>
+              <h4>Diagnostic triage order</h4>
+              <p>Rule rank, not estimated performance impact</p>
+            </div>
+            <span class="chart-tag">Rule defaults</span>
+          </div>
+
           <div class="feature-bars">
             <div>
               <span>Memory pressure</span
@@ -1241,6 +1407,9 @@ result = df.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre
               ><strong>45</strong>
             </div>
           </div>
+          <div class="feature-scale" aria-hidden="true">
+            <span>0</span><span>100</span>
+          </div>
           <figcaption>
             Illustrative ordering using actual default rule ranks; ranking is
             triage, not causal impact or savings.
@@ -1256,6 +1425,7 @@ result = df.groupBy(&quot;customer_id&quot;).sum(&quot;amount&quot;)</code></pre
           highest-priority signal without repeated alert noise.
         </p>
       </article>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
   <details class="feature-chapter" id="integration">
@@ -1367,9 +1537,14 @@ try:
     print(inspect_cache(df).fill)
 finally:
     df.unpersist()</code></pre>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-9"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-9">
               Bounded, non-atomic local Classic inspection; eviction label does
               not prove cause.
             </caption>
@@ -1427,45 +1602,35 @@ finally:
           expiry and idempotent cleanup. It defers local accounting closure
           until outstanding tickets finish.
         </p>
-        <figure class="feature-figure">
-          <svg
-            class="timeline-svg"
-            viewBox="0 0 340 135"
+        <figure class="feature-figure timeline-figure">
+          <div class="figure-heading">
+            <div>
+              <h4>Overlapping consumer lifetime</h4>
+              <p>Local bookkeeping over time</p>
+            </div>
+            <span class="chart-tag">Illustrative</span>
+          </div>
+          <div
+            class="lifetime-grid"
             role="img"
-            aria-label="Consumer A starts first, consumer B overlaps and finishes later. Accounting stays open until B finishes."
+            aria-label="Consumer A begins first and completes during consumer B. Accounting remains open until B completes."
           >
-            <g class="plot-label">
-              <text x="40" y="28">Consumer A</text>
-              <text x="40" y="58">Consumer B</text>
-              <text x="40" y="88">Accounting</text>
-            </g>
-            <rect
-              class="timeline-a"
-              x="90"
-              y="12"
-              width="105"
-              height="22"
-              rx="5"
-            />
-            <rect
-              class="timeline-b"
-              x="145"
-              y="42"
-              width="110"
-              height="22"
-              rx="5"
-            />
-            <rect
-              class="timeline-hold"
-              x="90"
-              y="72"
-              width="165"
-              height="22"
-              rx="5"
-            />
-            <path class="lineage-edge" d="M255 6V108 M89 110H325" />
-            <text class="timeline-end" x="255" y="127">Drained</text>
-          </svg>
+            <div class="lifetime-label">Consumer A</div>
+            <div class="lifetime-track">
+              <span class="life-bar life-a"></span>
+            </div>
+            <div class="lifetime-label">Consumer B</div>
+            <div class="lifetime-track">
+              <span class="life-bar life-b"></span>
+            </div>
+            <div class="lifetime-label">Accounting</div>
+            <div class="lifetime-track">
+              <span class="life-bar life-hold"></span>
+            </div>
+            <div class="lifetime-axis">
+              <span>Start</span><span>Both drained</span>
+            </div>
+          </div>
           <figcaption>
             Local accounting stays open until completion is confirmed. It does
             not cancel jobs or establish permission to unpersist.
@@ -1477,6 +1642,7 @@ finally:
           consumers are finished.
         </p>
       </article>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
   <details class="feature-chapter" id="proving">
@@ -1520,7 +1686,18 @@ sparko benchmark job.py --repeat 3 --timeout 600 --execute</code></pre>
 sparko diagnose optimized.log --context after.json \
   --format json &gt; optimized.json
 sparko compare baseline.json optimized.json</code></pre>
-        <figure class="feature-figure">
+        <figure class="feature-figure comparison-chart">
+          <div class="figure-heading">
+            <div>
+              <h4>Application elapsed time</h4>
+              <p>Matched-run scenario · minutes · lower is better</p>
+            </div>
+            <span class="chart-tag">Hypothetical</span>
+          </div>
+          <div class="chart-callout">
+            <strong>40% shorter</strong
+            ><span>10-minute baseline → 6-minute optimized run</span>
+          </div>
           <div class="feature-bars">
             <div>
               <span>Baseline</span
@@ -1541,14 +1718,22 @@ sparko compare baseline.json optimized.json</code></pre>
               ><strong>6 min</strong>
             </div>
           </div>
+          <div class="feature-scale" aria-hidden="true">
+            <span>0 min</span><span>10 min</span>
+          </div>
           <figcaption>
             Hypothetical matched runs: 40% shorter runtime. Not measured Sparko
             improvement.
           </figcaption>
         </figure>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-10"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-10">
               Illustrative numbers.
             </caption>
             <thead>
@@ -1602,9 +1787,14 @@ sparko compare baseline.json optimized.json</code></pre>
           Example: 10 workers billed at $0.50 per worker-hour. If the
           provisioned horizon falls from 2 hours to 1.5 hours:
         </p>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-11"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-11">
               Hypothetical cost: $2.50 per run, or $2,500 per 1,000 equivalent
               runs.
             </caption>
@@ -1685,6 +1875,7 @@ finally:
           to a hosted service.
         </p>
       </article>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
   <details class="feature-chapter" id="intelligence">
@@ -1704,9 +1895,14 @@ finally:
             >Experimental · offline</span
           >
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-12"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-12">
               Illustrative paired outcomes only; this is not enough training
               data.
             </caption>
@@ -1774,6 +1970,7 @@ finally:
           Spark workloads.
         </p>
       </article>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
   <details class="feature-chapter" id="safety">
@@ -1791,9 +1988,14 @@ finally:
           <h3>38. Fail-safe decision making</h3>
           <span class="feature-status">Read-only defaults</span>
         </div>
-        <div class="feature-table">
+        <div
+          class="feature-table"
+          role="region"
+          aria-labelledby="feature-table-13"
+          tabindex="0"
+        >
           <table>
-            <caption>
+            <caption id="feature-table-13">
               Explicit safety boundaries.
             </caption>
             <thead>
@@ -1868,6 +2070,7 @@ sparko diagnose approved-local-log.jsonl</code></pre>
           boundaries.
         </p>
       </article>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
   <article class="feature-workflow" id="glue-example">
@@ -1918,7 +2121,7 @@ finally:
     enriched.unpersist()</code></pre>
       </div>
     </div>
-    <p>
+    <p class="feature-finding">
       Preserve the final count if required for business logic or validation;
       remove it only when confirmed unnecessary. Verify equivalent outputs,
       schemas, inputs, resources and warm state before making a performance
@@ -2111,6 +2314,7 @@ finally:
         Automatic optimization: limited; mutation stays disabled. Validate
         production benefits on your own workload.
       </p>
+      <a class="chapter-back" href="#feature-index">Back to feature index ↑</a>
     </div>
   </details>
 </section>

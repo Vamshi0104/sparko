@@ -9,7 +9,7 @@ directory. Never serve the checkout. The page needs no account, server or CDN.
 
 ## Developer feature guide
 
-The full developer walkthrough lives in `site/features.html` and is injected into the built home page. It contains 39 feature examples, runtime rules, graphs, and a Glue/Iceberg workflow. Numerical scenarios are illustrative unless explicitly identified as the bundled demo. The existing interactive calculator is linked from the guide.
+The full developer walkthrough lives in `site/features.html` and is injected into the built home page. It contains 39 feature examples, runtime rules, graphs, and a Glue/Iceberg workflow. Numerical scenarios are illustrative unless explicitly identified as the bundled demo. The existing interactive calculator is linked from the guide. Diagrams and labelled graphs scale with the content; wide tables and source code scroll within their own frames. Chapter links open the relevant section, long code lines can wrap on demand, and copying is available on browsers that support the Clipboard API. Browser checks cover 320px, 360px, 768px and 1440px guide layouts.
 
 ## Verification and exports
 

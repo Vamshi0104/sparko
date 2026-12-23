@@ -136,3 +136,136 @@ function selectWorkload() {
 }
 workload.onchange = selectWorkload;
 selectWorkload();
+
+// Build accessible code controls and keep chapter links useful on mobile.
+const featureGuide = byId("features");
+if (featureGuide) {
+  const chapters = [...featureGuide.querySelectorAll(".feature-chapter")];
+  const expand = byId("expand-features");
+  const collapse = byId("collapse-features");
+  const controls = featureGuide.querySelector(".chapter-controls");
+  controls.hidden = false;
+  expand.addEventListener("click", () => {
+    for (const chapter of chapters) chapter.open = true;
+  });
+  collapse.addEventListener("click", () => {
+    for (const chapter of chapters) chapter.open = false;
+  });
+
+  function revealChapter(hash) {
+    if (!hash.startsWith("#")) return;
+    const target = byId(hash.slice(1));
+    if (!target || !featureGuide.contains(target)) return;
+    const chapter = target.closest(".feature-chapter");
+    if (chapter) chapter.open = true;
+  }
+  featureGuide.querySelectorAll("a[href^='#']").forEach((link) => {
+    link.addEventListener("click", () => revealChapter(link.hash));
+  });
+  window.addEventListener("hashchange", () => {
+    revealChapter(location.hash);
+    const target = byId(location.hash.slice(1));
+    if (target && featureGuide.contains(target)) target.scrollIntoView();
+  });
+  revealChapter(location.hash);
+  if (location.hash) {
+    const target = byId(location.hash.slice(1));
+    if (target && featureGuide.contains(target))
+      requestAnimationFrame(() => target.scrollIntoView());
+  }
+
+  // Local lexical highlighting, not an interpreter. Original source remains
+  // exactly the code's textContent; no HTML insertion or network requests.
+  const tokens =
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\b(?:from|import|with|as|try|finally|True|False|None|for|in|if|else|return|def|raise)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*(?=\s*\())/g;
+  const keywords =
+    /^(?:from|import|with|as|try|finally|True|False|None|for|in|if|else|return|def|raise)$/;
+  for (const pre of featureGuide.querySelectorAll("pre")) {
+    const code = pre.querySelector("code");
+    if (!code) continue;
+    const original = code.textContent;
+    const trimmed = original.trimStart();
+    const shell = trimmed.startsWith("sparko ");
+    const json = trimmed.startsWith("{");
+    const formula = /^\d+\s*×/.test(trimmed);
+    const language = shell
+      ? "Shell"
+      : json
+        ? "JSON"
+        : formula
+          ? "Calculation"
+          : "Python";
+    if (!formula) {
+      const fragment = document.createDocumentFragment();
+      let cursor = 0;
+      for (const match of original.matchAll(tokens)) {
+        fragment.append(original.slice(cursor, match.index));
+        const token = document.createElement("span");
+        const value = match[0];
+        token.className =
+          value[0] === "#"
+            ? "syntax-comment"
+            : value[0] === '"' || value[0] === "'"
+              ? "syntax-string"
+              : keywords.test(value)
+                ? "syntax-keyword"
+                : /^\d/.test(value)
+                  ? "syntax-number"
+                  : "syntax-call";
+        token.textContent = value;
+        fragment.append(token);
+        cursor = match.index + value.length;
+      }
+      fragment.append(original.slice(cursor));
+      code.replaceChildren(fragment);
+    }
+
+    const card = document.createElement("div");
+    const toolbar = document.createElement("div");
+    const title = document.createElement("span");
+    card.className = "code-card";
+    toolbar.className = "code-toolbar";
+    title.textContent = language;
+    const actions = document.createElement("div");
+    actions.className = "code-actions";
+    toolbar.append(title, actions);
+    const wrap = document.createElement("button");
+    wrap.type = "button";
+    wrap.className = "code-copy code-wrap";
+    wrap.textContent = "Wrap";
+    wrap.setAttribute("aria-label", "Wrap code lines");
+    const setWrap = (enabled) => {
+      card.classList.toggle("is-wrapped", enabled);
+      wrap.setAttribute("aria-pressed", String(enabled));
+    };
+    setWrap(matchMedia("(max-width: 620px)").matches);
+    wrap.addEventListener("click", () => {
+      setWrap(wrap.getAttribute("aria-pressed") !== "true");
+    });
+    actions.append(wrap);
+    if (navigator.clipboard && !formula) {
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "code-copy";
+      copy.textContent = "Copy code";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(original);
+          copy.textContent = "Copied";
+        } catch {
+          copy.textContent = "Copy unavailable";
+        }
+        window.setTimeout(() => {
+          copy.textContent = "Copy code";
+        }, 1800);
+      });
+      actions.append(copy);
+    }
+    // Keyboard scrolling for long, unbroken source lines.
+    pre.tabIndex = 0;
+    pre.setAttribute("role", "region");
+    pre.setAttribute("aria-label", language + " example");
+    pre.before(card);
+    card.append(toolbar, pre);
+  }
+}

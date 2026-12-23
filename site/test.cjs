@@ -162,6 +162,76 @@ async function test(browser, file) {
       /Automatic optimization: limited/,
     );
     const chapters = featureGuide.locator(".feature-chapter");
+    assert(await page.locator("#expand-features").isVisible());
+    await page.locator("#collapse-features").click();
+    assert.equal(
+      await featureGuide.locator(".feature-chapter[open]").count(),
+      0,
+    );
+    await featureGuide.locator('a[href="#runtime-diagnostics"]').click();
+    assert(await page.locator("#feature-18").isVisible());
+    await page.locator("#expand-features").click();
+    assert.equal(
+      await featureGuide.locator(".feature-chapter[open]").count(),
+      8,
+    );
+    assert.match(
+      await featureGuide.locator("#feature-1 pre code").first().textContent(),
+      /transactions = spark.read.parquet/,
+    );
+    assert.equal(
+      await featureGuide
+        .locator("#feature-18 progress")
+        .last()
+        .getAttribute("value"),
+      "900",
+    );
+    assert(
+      await featureGuide.locator("#feature-6 .lineage-diagram").isVisible(),
+    );
+    const firstCode = featureGuide.locator("#feature-1 .code-card").first();
+    const originalCode = await firstCode.locator("code").textContent();
+    const wrapControl = firstCode.getByRole("button", {
+      name: "Wrap code lines",
+    });
+    const previousWrap = await wrapControl.getAttribute("aria-pressed");
+    await wrapControl.click();
+    assert.notEqual(
+      await wrapControl.getAttribute("aria-pressed"),
+      previousWrap,
+    );
+    assert.equal(await firstCode.locator("code").textContent(), originalCode);
+    await wrapControl.click();
+    assert(
+      await featureGuide.locator("#feature-30 .lifetime-grid").isVisible(),
+    );
+    assert(
+      await page.evaluate(() => {
+        const bounds = document
+          .querySelector("#features")
+          .getBoundingClientRect();
+        return [
+          ...document.querySelectorAll(
+            "#features figure, #features .code-card, #features .feature-table",
+          ),
+        ].every((node) => {
+          if (!node.getClientRects().length) return true;
+          const box = node.getBoundingClientRect();
+          return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+        });
+      }),
+    );
+    // Exercise an especially narrow phone viewport with every chapter expanded.
+    if (width === 360) {
+      await page.setViewportSize({ width: 320, height: 800 });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await audit();
+      await page.setViewportSize({ width, height: 900 });
+    }
     for (const chapter of await chapters.all()) {
       if ((await chapter.getAttribute("open")) === null)
         await chapter.locator("summary").click();
@@ -180,6 +250,14 @@ async function test(browser, file) {
       await featureGuide
         .locator("#feature-18")
         .screenshot({ path: evidence + "skew-" + width + ".png" });
+      for (const feature of [1, 6, 10, 14, 23, 30, 32]) {
+        await featureGuide
+          .locator("#feature-" + feature + " figure")
+          .first()
+          .screenshot({
+            path: evidence + "diagram-" + feature + "-" + width + ".png",
+          });
+      }
     }
     for (const chapter of (await chapters.all()).slice(1)) {
       await chapter.locator("summary").click();
