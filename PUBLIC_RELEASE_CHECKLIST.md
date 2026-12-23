@@ -6,7 +6,7 @@ incomplete until the owner confirms the legal and public contact fields.
 ## Owner decisions required
 
 - [x] Copyright holder: Vamshi Krishna Madhavan
-- [ ] Copyright year: 2026
+- [x] Copyright year: 2026
 - [x] Approved license: Apache License 2.0
 - [x] Source and binary redistribution rights confirmed
 - [ ] Employer or client restrictions reviewed

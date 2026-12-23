@@ -169,3 +169,7 @@ For optional read-only stage, cache and executor checks see the [diagnostic rule
 ## Developer CLI
 
 Run `sparko analyze job.py --format json` for static diagnostics without importing or running the target. Preview a trusted script with `sparko benchmark job.py`. Only add `--execute` after reviewing its side effects and dependencies. See the [developer CLI guide](docs/cli.md) for rule IDs, inline suppressions, simulation inputs, output isolation and exit codes.
+
+## License
+
+Copyright © 2026 Vamshi Krishna Madhavan. Licensed under the [Apache License 2.0](LICENSE).

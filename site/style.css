@@ -564,6 +564,7 @@ progress::-moz-progress-bar {
   background: var(--accent);
 }
 footer {
+  flex-wrap: wrap;
   padding: 24px 0 44px;
   color: var(--body);
   font-size: 14px;
