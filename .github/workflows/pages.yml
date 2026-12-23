@@ -2,7 +2,7 @@ name: Deploy website
 
 on:
   push:
-    branches: [release/0.1.0b1]
+    branches: [release/0.1.0b2]
     paths:
       - "site/**"
       - ".github/workflows/pages.yml"

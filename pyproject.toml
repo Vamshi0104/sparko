@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sparko"
-version = "0.1.0b1"
+version = "0.1.0b2"
 readme = "README.md"
 description = "Scoped observations and typed evidence records for Spark applications"
 requires-python = ">=3.11"
