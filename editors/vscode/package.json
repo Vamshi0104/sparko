@@ -1,7 +1,11 @@
 {
   "name": "sparko",
   "publisher": "vamshi0104",
-  "version": "0.1.0",
+  "author": {
+    "name": "Vamshi Krishna Madhavan",
+    "email": "vamshi-madhavan@outlook.com"
+  },
+  "version": "0.1.1",
   "displayName": "Sparko – PySpark Performance Diagnostics",
   "description": "Local-first, read-only PySpark diagnostics for performance analysis, cache decisions, and evidence-backed recommendations.",
   "homepage": "https://getsparko.pages.dev/",
