@@ -2,6 +2,12 @@
 
 Read-only performance diagnostics for PySpark applications.
 
+[![CI](https://github.com/Vamshi0104/sparko/actions/workflows/check.yml/badge.svg)](https://github.com/Vamshi0104/sparko/actions/workflows/check.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-2ea44f.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](https://www.python.org/)
+[![Spark](https://img.shields.io/badge/Apache%20Spark-3.5%2B-e25a1c.svg)](docs/platforms.md)
+[![Docs](https://img.shields.io/badge/docs-live-238636.svg)](https://vamshi0104.github.io/sparko/)
+
 Sparko helps data engineers understand Spark event logs, inspect application
 code, compare matched runs and identify evidence-backed opportunities before
 changing a workload. It is designed for safe investigation first. Automatic
@@ -34,6 +40,25 @@ No Spark cluster, Java installation or account is required for offline event
 log diagnosis. Use `sparko --help` and `sparko diagnose --help` for command
 details. The [CLI guide](docs/cli.md) documents exit codes, input limits,
 reports and trusted execution boundaries.
+
+## What Sparko provides
+
+- **Event-log diagnosis** for spill, skew, retries, task pressure and related
+  Spark signals.
+- **Static PySpark analysis** that reads source without importing or running
+  the target program.
+- **Matched-run comparison** for structured evidence and regression review.
+- **Read-only recommendations** with explicit confidence and safety limits.
+- **Optional Classic telemetry** with bounded buffers and opt-in attachment.
+- **Local reports and history** with no required hosted service.
+
+## Safety defaults
+
+Sparko preserves the application’s execution semantics. It does not
+automatically cache DataFrames, unpersist data, evict storage, mutate Spark
+configuration, install dependencies or send telemetry. Experimental prediction
+and adaptive optimization remain separate from the production diagnostics
+path. Recommendations are advisory and require an explicit caller decision.
 
 ## First report
 
@@ -89,6 +114,34 @@ True
 'skip'
 
 ```
+
+## Compatibility
+
+The core package supports Python 3.11 and newer within the tested release
+scope. Classic listener integration is separately qualified against selected
+Spark and JDK combinations. Spark Connect, managed platforms, operating
+systems and distributed deployments are listed as verified, partial or
+untested in the [compatibility matrix](docs/platforms.md). Do not infer support
+for an unlisted environment.
+
+## Documentation
+
+- [Installation, privacy and rollback](docs/installation.md)
+- [CLI reference](docs/cli.md)
+- [Diagnostic rules](docs/rules.md)
+- [Event-log formats and limits](docs/diagnose.md)
+- [Reports and matched comparisons](docs/reports.md)
+- [Classic listener and telemetry](docs/listener.md)
+- [Compatibility and migration](docs/compatibility.md)
+- [Architecture and contracts](docs/contracts.md)
+- [Security policy](.github/SECURITY.md)
+
+## Project status
+
+Sparko is a public-beta candidate. The diagnostics path is the supported
+product surface. Automatic Spark mutation and learned optimization are not
+production features. Performance results are workload-specific and published
+with their runtime, methodology and limitations.
 
 ## Development
 
