@@ -1934,3 +1934,45 @@ details dd {
 .chapter-back:hover {
   text-decoration: underline;
 }
+.roadmap {
+  margin-block: 48px;
+  padding: clamp(20px, 4vw, 48px);
+  border-radius: 24px;
+  background: var(--soft);
+  scroll-margin-top: 100px;
+}
+.roadmap strong {
+  color: var(--accent);
+}
+.roadmap h2 {
+  margin: 8px 0;
+}
+.roadmap p {
+  color: var(--body);
+  margin: 0;
+}
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 16px;
+  margin-block: 26px;
+}
+.roadmap-grid article {
+  padding: 22px;
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.roadmap-grid h3 {
+  margin: 0 0 8px;
+  line-height: 1.3;
+  font-size: 1.15rem;
+}
+@media (min-width: 801px) and (max-width: 1150px) {
+  .mast nav {
+    gap: 14px;
+  }
+  .mast .small {
+    display: none;
+  }
+}

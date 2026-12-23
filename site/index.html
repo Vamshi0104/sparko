@@ -64,7 +64,8 @@
         <nav id="navigation" aria-label="Main">
           <a href="#start">Quickstart</a><a href="#guide">Guide</a
           ><a href="#bench">Benchmarks</a
-          ><a href="#api-0.1.0rc4">API reference</a>
+          ><a href="#api-0.1.0rc4">API reference</a
+          ><a href="#next-release">Roadmap</a>
         </nav>
       </div>
     </header>
@@ -172,6 +173,69 @@
         </div>
       </section>
       @features@
+      <section
+        class="wrap roadmap"
+        id="next-release"
+        aria-labelledby="roadmap-title"
+      >
+        <strong>Planned for Sparko 1.0.0</strong>
+        <h2 id="roadmap-title">What’s in the next release</h2>
+        <p>
+          These are our priorities for 1.0.0. The scope may change as we test
+          each feature.
+        </p>
+        <div class="roadmap-grid">
+          <article>
+            <h3>Catch expensive code early</h3>
+            <p>
+              See repeated scans and risky driver operations as you type in VS
+              Code or PyCharm. Preview suggested edits before applying them.
+            </p>
+          </article>
+          <article>
+            <h3>Understand execution plans</h3>
+            <p>
+              Trace shuffles, joins and sorts in a readable plan tree. Compare
+              two plans to see where a code change added work.
+            </p>
+          </article>
+          <article>
+            <h3>Diagnose failures with Spark Doctor</h3>
+            <p>
+              Find the stage behind a failed job, inspect evidence for likely
+              causes such as skew or memory pressure, and see what to check
+              next.
+            </p>
+          </article>
+          <article>
+            <h3>Decide what to cache</h3>
+            <p>
+              Compare recomputation costs with cache writes and reads. See how
+              memory pressure changes the recommendation.
+            </p>
+          </article>
+          <article>
+            <h3>Tune Spark settings</h3>
+            <p>
+              Use partition sizes and spill metrics to choose a configuration
+              experiment. Review the trade-offs and how to undo the change.
+            </p>
+          </article>
+          <article>
+            <h3>Catch regressions in CI</h3>
+            <p>
+              Compare equivalent runs for changes in runtime, shuffle and spill.
+              Set thresholds and distinguish repeatable slowdowns from timing
+              noise.
+            </p>
+          </article>
+        </div>
+        <p>
+          <strong>Platform testing</strong> · We plan to test recovery from
+          executor failures and publish feature-level compatibility results for
+          Spark Connect, AWS Glue, EMR, Databricks, Kubernetes and YARN.
+        </p>
+      </section>
       <div class="wrap docs">
         <section id="method">
           <h2>How it works</h2>
