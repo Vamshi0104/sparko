@@ -21,6 +21,7 @@ def build() -> Path:
             "icon.png",
         )
     }
+    files["LICENSE.txt"] = Path("LICENSE")
     files["server/server.py"] = Path("editors/server/server.py")
     for name in [
         "analyzer",
@@ -35,16 +36,36 @@ def build() -> Path:
         files[f"server/sparko/{name}.py"] = Path(f"src/sparko/{name}.py")
     output = Path("dist") / f"{package['name']}-{package['version']}.vsix"
     output.parent.mkdir(exist_ok=True)
-    manifest = f"""<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
-<Metadata><Identity Language="en-US" Id="{package["name"]}" Version="{package["version"]}" Publisher="{package["publisher"]}"/>
-<DisplayName>{package["displayName"]}</DisplayName><Description xml:space="preserve">{package["description"]}</Description>
-<Categories>Linters</Categories><Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="{package["engines"]["vscode"]}"/></Properties></Metadata>
+    manifest = f"""<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
+<Metadata>
+<Identity Language="en-US" Id="{package["name"]}" Version="{package["version"]}" Publisher="{package["publisher"]}" />
+<DisplayName>{package["displayName"]}</DisplayName>
+<Description xml:space="preserve">{package["description"]}</Description>
+<Tags>pyspark,spark,diagnostics,performance,python</Tags>
+<Categories>Linters</Categories>
+<GalleryFlags>Public</GalleryFlags>
+<License>extension/LICENSE.txt</License>
+<Icon>extension/icon.png</Icon>
+<Properties>
+<Property Id="Microsoft.VisualStudio.Code.Engine" Value="{package["engines"]["vscode"]}" />
+<Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui" />
+<Property Id="Microsoft.VisualStudio.Code.ExecutesCode" Value="true" />
+<Property Id="Microsoft.VisualStudio.Services.Links.Source" Value="{package["repository"]["url"]}" />
+<Property Id="Microsoft.VisualStudio.Services.Links.Support" Value="{package["repository"]["url"]}/issues" />
+<Property Id="Microsoft.VisualStudio.Services.Links.Learn" Value="{package["homepage"]}" />
+<Property Id="Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown" Value="true" />
+<Property Id="Microsoft.VisualStudio.Services.Content.Pricing" Value="Free" />
+</Properties>
+</Metadata>
 <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation><Dependencies/>
 <Assets>
-<Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/icon.png" Addressable="true"/>
-<Asset Type="Microsoft.VisualStudio.Services.Content.Changelog" Path="extension/CHANGELOG.md" Addressable="true"/>
 <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/>
-<Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true"/></Assets></PackageManifest>"""
+<Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true"/>
+<Asset Type="Microsoft.VisualStudio.Services.Content.Changelog" Path="extension/CHANGELOG.md" Addressable="true"/>
+<Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.txt" Addressable="true"/>
+<Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/icon.png" Addressable="true"/>
+</Assets></PackageManifest>"""
     types = (
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
     )
