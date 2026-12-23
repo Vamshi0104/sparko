@@ -2,6 +2,7 @@
   <id>local.sparko</id>
   <name>Sparko Local</name>
   <vendor>Sparko Local</vendor>
+  <url>https://getsparko.pages.dev/</url>
   <version>0.1.1</version>
   <idea-version since-build="252.28539.168" until-build="252.28539.168"/>
   <description>Inspect static PySpark reuse paths in local Python files and review sanitized Sparko run reports. Requires explicit local interpreter selection.</description>

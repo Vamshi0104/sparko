@@ -6,7 +6,8 @@ Read-only performance diagnostics for PySpark applications.
 [![License](https://img.shields.io/badge/license-Apache--2.0-2ea44f.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](https://www.python.org/)
 [![Spark](https://img.shields.io/badge/Apache%20Spark-3.5%2B-e25a1c.svg)](docs/platforms.md)
-[![Docs](https://img.shields.io/badge/docs-live-238636.svg)](https://vamshi0104.github.io/sparko/)
+[![Website](https://img.shields.io/badge/website-live-8b5cf6.svg)](https://getsparko.pages.dev/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-backup-238636.svg)](https://vamshi0104.github.io/sparko/)
 
 Sparko helps data engineers understand Spark event logs, inspect application
 code, compare matched runs and identify evidence-backed opportunities before

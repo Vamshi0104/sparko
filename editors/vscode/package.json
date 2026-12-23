@@ -2,8 +2,13 @@
   "name": "sparko-local",
   "publisher": "sparko-private",
   "version": "0.1.1",
-  "displayName": "Sparko Local",
+  "displayName": "Sparko – PySpark Diagnostics",
   "description": "Local read-only PySpark analysis and sanitized run reports",
+  "homepage": "https://getsparko.pages.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Vamshi0104/sparko.git"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },

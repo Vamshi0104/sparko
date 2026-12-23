@@ -20,7 +20,7 @@ classifiers = [
   "Typing :: Typed",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-urls = {Homepage = "https://vamshi0104.github.io/sparko/", Repository = "https://github.com/vamshi0104/sparko", Issues = "https://github.com/vamshi0104/sparko/issues"}
+urls = {Homepage = "https://getsparko.pages.dev/", Documentation = "https://getsparko.pages.dev/", "GitHub Pages" = "https://vamshi0104.github.io/sparko/", Repository = "https://github.com/vamshi0104/sparko", Issues = "https://github.com/vamshi0104/sparko/issues"}
 dependencies = []
 
 [project.optional-dependencies]
