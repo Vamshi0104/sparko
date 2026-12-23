@@ -10,7 +10,7 @@ exports.activate = async (ctx) => {
   );
   await v.window.showTextDocument(doc);
   await new Promise((resolve) => setTimeout(resolve, 1000));
-  const extension = v.extensions.getExtension("sparko-private.sparko-local");
+  const extension = v.extensions.getExtension("vamshi0104.sparko");
   const commands = await v.commands.getCommands(true);
   const result = {
     trusted: v.workspace.isTrusted,

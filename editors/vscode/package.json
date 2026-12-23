@@ -1,9 +1,9 @@
 {
-  "name": "sparko-local",
-  "publisher": "sparko-private",
-  "version": "0.1.1",
-  "displayName": "Sparko – PySpark Diagnostics",
-  "description": "Local read-only PySpark analysis and sanitized run reports",
+  "name": "sparko",
+  "publisher": "vamshi0104",
+  "version": "0.1.0-beta.2",
+  "displayName": "Sparko – PySpark Performance Diagnostics",
+  "description": "Local-first, read-only PySpark diagnostics for performance analysis, cache decisions, and evidence-backed recommendations.",
   "homepage": "https://getsparko.pages.dev/",
   "repository": {
     "type": "git",

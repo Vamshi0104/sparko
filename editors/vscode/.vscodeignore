@@ -1,0 +1,12 @@
+# Test-only files are not part of the Marketplace extension.
+test/**
+
+# Local packaging and dependency artifacts.
+*.vsix
+node_modules/**
+package-lock.json
+
+# Repository/editor metadata.
+.git/**
+.github/**
+.DS_Store

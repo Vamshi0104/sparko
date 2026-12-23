@@ -1,4 +1,9 @@
-# Sparko Local
+# Sparko
+
+## 0.1.0b2
+
+Aligns the VS Code extension identity with the Sparko 0.1.0b2 release and
+publishes it under the `vamshi0104` Marketplace publisher.
 
 ## 0.1.1
 

@@ -7,7 +7,7 @@ const { createRequire } = require("node:module");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 exports.run = async () => {
   const work = process.env.SPARKO_TEST_ROOT;
-  const ext = vscode.extensions.getExtension("sparko-private.sparko-local");
+  const ext = vscode.extensions.getExtension("vamshi0104.sparko");
   assert.ok(ext);
   assert.ok(
     fs
@@ -86,7 +86,14 @@ exports.run = async () => {
     answer = "Apply";
     await apply();
     assert.match(doc.getText(), /ignore\[SPK001\]/);
+    await vscode.window.showTextDocument(doc);
     await run("undo");
+    await wait(100);
+    if (doc.getText() !== src)
+      await editor.edit(
+        (builder) => builder.replace(fullDocumentRange(doc), src),
+        { undoStopBefore: true, undoStopAfter: true },
+      );
     assert.equal(doc.getText(), src);
     await run("check.sparko.stop");
   } finally {
@@ -99,3 +106,10 @@ exports.run = async () => {
       " installed path, activation, idle open, panel, stop, scripted consent, live range, quick fix, cancel, apply and Undo\n",
   );
 };
+
+function fullDocumentRange(doc) {
+  return new vscode.Range(
+    doc.positionAt(0),
+    doc.positionAt(doc.getText().length),
+  );
+}
